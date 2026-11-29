@@ -101,19 +101,17 @@ public class MintgramPlugins {
     }
 
     public static synchronized void init() {
-        if (ApplicationLoader.applicationContext == null) {
+        if (ApplicationLoader.applicationContext == null || pythonInitialized) {
             return;
         }
         try {
-            if (!pythonInitialized) {
-                top.canyie.pine.PineConfig.debug = false;
-                top.canyie.pine.PineConfig.debuggable = false;
-                if (!Python.isStarted()) {
-                    Python.start(new AndroidPlatform(ApplicationLoader.applicationContext));
-                }
-                pythonInitialized = true;
-                appendLog("Python runtime started");
+            top.canyie.pine.PineConfig.debug = false;
+            top.canyie.pine.PineConfig.debuggable = false;
+            if (!Python.isStarted()) {
+                Python.start(new AndroidPlatform(ApplicationLoader.applicationContext));
             }
+            pythonInitialized = true;
+            appendLog("Python runtime started");
             PyObject loader = Python.getInstance().getModule("plugin_loader");
             for (PluginInfo info : getPlugins()) {
                 if (info.enabled) {

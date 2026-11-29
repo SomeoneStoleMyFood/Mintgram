@@ -13616,8 +13616,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     };
                     ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite, ProfileActivity.this.resourcesProvider);
                     break;
-                case VIEW_TYPE_VERSION:
-                default: {
+                case VIEW_TYPE_VERSION: {
                     TextInfoPrivacyCell cell = new TextInfoPrivacyCell(mContext, 10, resourcesProvider);
                     cell.getTextView().setGravity(Gravity.CENTER_HORIZONTAL);
                     ThemeBind.textColor(cell.getTextView(), Theme.key_windowBackgroundWhiteGrayText3, resourcesProvider);
@@ -13625,6 +13624,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     cell.setText(AndroidUtilities.getBuildVersionInfo());
                     cell.getTextView().setPadding(0, AndroidUtilities.dp(14), 0, AndroidUtilities.dp(14));
                     view = cell;
+                    break;
+                }
+                default: {
+                    view = new View(mContext);
+                    view.setTag(RecyclerListView.TAG_NOT_SECTION);
                     break;
                 }
                 case VIEW_TYPE_SUGGESTION: {

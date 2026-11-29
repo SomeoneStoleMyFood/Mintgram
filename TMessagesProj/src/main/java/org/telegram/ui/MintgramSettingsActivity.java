@@ -502,16 +502,66 @@ public class MintgramSettingsActivity extends BaseFragment {
                 startActivityForResult(Intent.createChooser(intent, "Выберите .plugin"), REQUEST_PICK_PLUGIN);
             } else if (position == pluginLogsRow) {
                 String logs = MintgramPlugins.getLogs();
-                new AlertDialog.Builder(context)
-                        .setTitle("Логи плагинов")
-                        .setMessage(logs)
-                        .setNeutralButton("Копировать", (d, w) -> {
-                            AndroidUtilities.addToClipboard(logs);
+                android.app.Dialog fullDialog = new android.app.Dialog(context, android.R.style.Theme_DeviceDefault_NoActionBar);
+                android.widget.LinearLayout root = new android.widget.LinearLayout(context);
+                root.setOrientation(android.widget.LinearLayout.VERTICAL);
+                root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                root.setFitsSystemWindows(true);
+
+                android.widget.LinearLayout topBar = new android.widget.LinearLayout(context);
+                topBar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                topBar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                topBar.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(12));
+                topBar.setBackgroundColor(Theme.getColor(Theme.key_actionBarDefault));
+
+                android.widget.TextView titleTv = new android.widget.TextView(context);
+                titleTv.setText("Логи плагинов");
+                titleTv.setTextColor(Theme.getColor(Theme.key_actionBarDefaultTitle));
+                titleTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 18);
+                titleTv.setTypeface(AndroidUtilities.bold());
+                topBar.addView(titleTv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+
+                android.widget.TextView logTv = new android.widget.TextView(context);
+                logTv.setText(logs);
+                logTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                logTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
+                logTv.setTypeface(android.graphics.Typeface.MONOSPACE);
+                logTv.setTextIsSelectable(true);
+                logTv.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(16));
+
+                String[] btnLabels = {"Копировать", "Очистить", "Закрыть"};
+                for (int bi = 0; bi < btnLabels.length; bi++) {
+                    final int idx = bi;
+                    android.widget.TextView btn = new android.widget.TextView(context);
+                    btn.setText(btnLabels[bi]);
+                    btn.setTextColor(Theme.getColor(Theme.key_actionBarDefaultTitle));
+                    btn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
+                    btn.setTypeface(AndroidUtilities.bold());
+                    btn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(6));
+                    btn.setOnClickListener(bv -> {
+                        if (idx == 0) {
+                            AndroidUtilities.addToClipboard(logTv.getText().toString());
                             BulletinFactory.of(this).createCopyBulletin("Логи скопированы").show();
-                        })
-                        .setNegativeButton("Очистить", (d, w) -> MintgramPlugins.clearLogs())
-                        .setPositiveButton("OK", null)
-                        .show();
+                        } else if (idx == 1) {
+                            MintgramPlugins.clearLogs();
+                            logTv.setText(MintgramPlugins.getLogs());
+                        } else {
+                            fullDialog.dismiss();
+                        }
+                    });
+                    topBar.addView(btn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+                }
+                root.addView(topBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+                android.widget.ScrollView sv = new android.widget.ScrollView(context);
+                sv.addView(logTv, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                root.addView(sv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 0, 1f));
+
+                fullDialog.setContentView(root);
+                if (fullDialog.getWindow() != null) {
+                    fullDialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT);
+                }
+                fullDialog.show();
             } else if (position >= pluginsStartRow && position < pluginsEndRow) {
                 MintgramPlugins.PluginInfo info = plugins.get(position - pluginsStartRow);
                 if (info.hasSettings()) {
