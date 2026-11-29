@@ -45,7 +45,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 public class MintgramUpdater {
 
-    public static final String CURRENT_TAG = "v14.0.0";
+    public static final String CURRENT_TAG = "v14.0.3";
     private static final String RELEASES_API = "https://api.github.com/repos/SomeoneStoleMyFood/Mintgram/releases/latest";
     private static final String PREFS = "mintgram_updater";
     private static boolean checkedThisSession = false;
@@ -102,18 +102,21 @@ public class MintgramUpdater {
                 String body = json.optString("body", "");
                 JSONArray assets = json.optJSONArray("assets");
                 String apkUrl = null;
+                String apkName = "";
                 long apkSize = 0;
                 if (assets != null) {
                     for (int i = 0; i < assets.length(); i++) {
                         JSONObject a = assets.optJSONObject(i);
                         if (a != null && a.optString("name", "").toLowerCase().endsWith(".apk")) {
+                            apkName = a.optString("name", "");
                             apkUrl = a.optString("browser_download_url", "");
                             apkSize = a.optLong("size", 0);
                         }
                     }
                 }
 
-                if (TextUtils.isEmpty(tagName) || TextUtils.isEmpty(apkUrl) || !isNewerVersion(tagName, CURRENT_TAG)) {
+                String remoteVersion = extractVersionFromAsset(apkName, tagName);
+                if (TextUtils.isEmpty(remoteVersion) || TextUtils.isEmpty(apkUrl) || !isNewerVersion(remoteVersion, CURRENT_TAG)) {
                     if (!silent) {
                         AndroidUtilities.runOnUIThread(() -> Toast.makeText(activity, "Установлена последняя версия (" + CURRENT_TAG + ")", Toast.LENGTH_SHORT).show());
                     }
@@ -122,7 +125,8 @@ public class MintgramUpdater {
 
                 String finalApkUrl = apkUrl;
                 long finalApkSize = apkSize;
-                AndroidUtilities.runOnUIThread(() -> showUpdateDialog(activity, resourcesProvider, tagName, body, finalApkUrl, finalApkSize));
+                String displayVersion = remoteVersion.startsWith("v") ? remoteVersion : "v" + remoteVersion;
+                AndroidUtilities.runOnUIThread(() -> showUpdateDialog(activity, resourcesProvider, displayVersion, body, finalApkUrl, finalApkSize));
             } catch (Throwable e) {
                 FileLog.e(e);
                 if (!silent) {
@@ -134,6 +138,16 @@ public class MintgramUpdater {
                 }
             }
         });
+    }
+
+    private static String extractVersionFromAsset(String assetName, String fallbackTag) {
+        if (!TextUtils.isEmpty(assetName)) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+(?:\\.\\d+)+(?:[-_]\\d+)?)").matcher(assetName);
+            if (m.find()) {
+                return m.group(1);
+            }
+        }
+        return fallbackTag;
     }
 
     private static boolean isNewerVersion(String remote, String current) {
