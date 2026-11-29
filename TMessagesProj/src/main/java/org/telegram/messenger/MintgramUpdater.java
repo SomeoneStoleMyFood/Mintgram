@@ -4,10 +4,18 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
@@ -16,18 +24,26 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.LayoutHelper;
 
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class MintgramUpdater {
 
-    public static final String CURRENT_TAG = "v13.2.2-2";
+    public static final String CURRENT_TAG = "v13.2.2-4";
     private static final String RELEASES_API = "https://api.github.com/repos/SomeoneStoleMyFood/Mintgram/releases/latest";
     private static final String PREFS = "mintgram_updater";
     private static boolean checkedThisSession = false;
@@ -169,15 +185,127 @@ public class MintgramUpdater {
         builder.show();
     }
 
+    private static class WavyProgressBarView extends View {
+        private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint activePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path wavePath = new Path();
+        private float progress = 0f;
+        private float phase = 0f;
+        private long lastTime = 0L;
+
+        WavyProgressBarView(Context context, Theme.ResourcesProvider resourcesProvider) {
+            super(context);
+            trackPaint.setStyle(Paint.Style.STROKE);
+            trackPaint.setStrokeCap(Paint.Cap.ROUND);
+            trackPaint.setStrokeWidth(AndroidUtilities.dp(4));
+            int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+            trackPaint.setColor(Theme.multAlpha(accent, 0.22f));
+
+            activePaint.setStyle(Paint.Style.STROKE);
+            activePaint.setStrokeCap(Paint.Cap.ROUND);
+            activePaint.setStrokeWidth(AndroidUtilities.dp(4));
+            activePaint.setColor(accent);
+        }
+
+        public void setProgress(float value) {
+            progress = Math.max(0f, Math.min(1f, value));
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) {
+                return;
+            }
+            long now = System.currentTimeMillis();
+            if (lastTime != 0L) {
+                float dt = Math.min(0.05f, (now - lastTime) / 1000f);
+                phase += dt * 2.1f;
+            }
+            lastTime = now;
+
+            float pad = AndroidUtilities.dp(4);
+            float cy = h * 0.5f;
+            float usableW = Math.max(1f, w - pad * 2f);
+            float activeEnd = pad + usableW * progress;
+
+            if (activeEnd < w - pad) {
+                canvas.drawLine(Math.max(pad, activeEnd + AndroidUtilities.dp(4)), cy, w - pad, cy, trackPaint);
+            }
+
+            if (progress > 0.002f) {
+                wavePath.reset();
+                float amp = AndroidUtilities.dp(2.4f);
+                float freq = (float) (2.0 * Math.PI / AndroidUtilities.dp(26));
+                int steps = Math.max(12, (int) ((activeEnd - pad) / AndroidUtilities.dp(2)));
+                for (int i = 0; i <= steps; i++) {
+                    float t = i / (float) steps;
+                    float x = pad + (activeEnd - pad) * t;
+                    float edgeFade = Math.min(1f, Math.min(t * 6f, (1f - t) * 6f));
+                    float y = cy + (float) Math.sin(x * freq - phase) * amp * edgeFade;
+                    if (i == 0) {
+                        wavePath.moveTo(x, y);
+                    } else {
+                        wavePath.lineTo(x, y);
+                    }
+                }
+                canvas.drawPath(wavePath, activePaint);
+            }
+            if (progress < 1f) {
+                postInvalidateOnAnimation();
+            }
+        }
+    }
+
+    private static URL resolveFinalUrl(String rawUrl) throws Exception {
+        URL url = new URL(rawUrl);
+        for (int hops = 0; hops < 6; hops++) {
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("Range", "bytes=0-0");
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(15000);
+            conn.setRequestProperty("User-Agent", "Mintgram");
+            int code = conn.getResponseCode();
+            String loc = conn.getHeaderField("Location");
+            conn.disconnect();
+            if ((code == 301 || code == 302 || code == 303 || code == 307 || code == 308) && !TextUtils.isEmpty(loc)) {
+                url = new URL(url, loc);
+                continue;
+            }
+            break;
+        }
+        return url;
+    }
+
     private static void downloadAndInstall(Activity activity, Theme.ResourcesProvider resourcesProvider, String tagName, String apkUrl, long expectedSize) {
-        AlertDialog progressDialog = new AlertDialog(activity, AlertDialog.ALERT_TYPE_LOADING, resourcesProvider);
-        progressDialog.setTitle("Загрузка " + tagName);
-        progressDialog.setMessage("Подготовка...");
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), AndroidUtilities.dp(16));
+
+        TextView statusView = new TextView(activity);
+        statusView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
+        statusView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        statusView.setText("Подготовка (4 потока)...");
+        box.addView(statusView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        WavyProgressBarView progressView = new WavyProgressBarView(activity, resourcesProvider);
+        box.addView(progressView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 24));
+
+        AlertDialog progressDialog = new AlertDialog.Builder(activity, resourcesProvider)
+                .setTitle("Загрузка " + tagName)
+                .setView(box)
+                .create();
         progressDialog.setCanCancel(false);
         progressDialog.show();
+        if (progressDialog.getWindow() != null) {
+            progressDialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
 
         Utilities.globalQueue.postRunnable(() -> {
-            HttpURLConnection conn = null;
             try {
                 File cacheDir = new File(ApplicationLoader.getFilesDirFixed(), "cache");
                 if (!cacheDir.exists()) {
@@ -188,65 +316,121 @@ public class MintgramUpdater {
                     outFile.delete();
                 }
 
-                URL url = new URL(apkUrl);
-                for (int hops = 0; hops < 6; hops++) {
-                    conn = (HttpURLConnection) url.openConnection();
-                    conn.setInstanceFollowRedirects(false);
+                URL finalUrl = resolveFinalUrl(apkUrl);
+                HttpURLConnection probe = (HttpURLConnection) finalUrl.openConnection();
+                probe.setRequestMethod("GET");
+                probe.setRequestProperty("Range", "bytes=0-0");
+                probe.setConnectTimeout(15000);
+                probe.setReadTimeout(15000);
+                probe.setRequestProperty("User-Agent", "Mintgram");
+                int probeCode = probe.getResponseCode();
+                String contentRange = probe.getHeaderField("Content-Range");
+                long total = expectedSize;
+                if (probeCode == 206 && !TextUtils.isEmpty(contentRange) && contentRange.contains("/")) {
+                    try {
+                        total = Long.parseLong(contentRange.substring(contentRange.indexOf('/') + 1).trim());
+                    } catch (Throwable ignore) {
+                    }
+                } else {
+                    long cl = Build.VERSION.SDK_INT >= 24 ? probe.getContentLengthLong() : probe.getContentLength();
+                    if (cl > 0) {
+                        total = cl;
+                    }
+                }
+                probe.disconnect();
+
+                if (probeCode == 206 && total > 2 * 1024 * 1024) {
+                    try (RandomAccessFile raf = new RandomAccessFile(outFile, "rw")) {
+                        raf.setLength(total);
+                    }
+                    int threads = 4;
+                    long chunkSize = total / threads;
+                    AtomicLong downloaded = new AtomicLong(0);
+                    AtomicLong lastUiUpdate = new AtomicLong(0);
+                    long finalTotal = total;
+                    ExecutorService pool = Executors.newFixedThreadPool(threads);
+                    List<Future<?>> futures = new ArrayList<>();
+                    for (int t = 0; t < threads; t++) {
+                        long start = t * chunkSize;
+                        long end = (t == threads - 1) ? (total - 1) : ((t + 1) * chunkSize - 1);
+                        futures.add(pool.submit(() -> {
+                            HttpURLConnection c = (HttpURLConnection) finalUrl.openConnection();
+                            c.setRequestProperty("Range", "bytes=" + start + "-" + end);
+                            c.setConnectTimeout(15000);
+                            c.setReadTimeout(60000);
+                            c.setRequestProperty("User-Agent", "Mintgram");
+                            int code = c.getResponseCode();
+                            if (code != 206 && code != 200) {
+                                c.disconnect();
+                                throw new RuntimeException("HTTP " + code);
+                            }
+                            byte[] buf = new byte[16384];
+                            try (InputStream is = c.getInputStream();
+                                 RandomAccessFile raf = new RandomAccessFile(outFile, "rw")) {
+                                raf.seek(start);
+                                int n;
+                                while ((n = is.read(buf)) != -1) {
+                                    raf.write(buf, 0, n);
+                                    long cur = downloaded.addAndGet(n);
+                                    long now = System.currentTimeMillis();
+                                    long prev = lastUiUpdate.get();
+                                    if (now - prev > 120 && lastUiUpdate.compareAndSet(prev, now)) {
+                                        int pct = (int) Math.min(100, (cur * 100L) / finalTotal);
+                                        long remaining = Math.max(0, finalTotal - cur);
+                                        AndroidUtilities.runOnUIThread(() -> {
+                                            progressView.setProgress(cur / (float) finalTotal);
+                                            statusView.setText(pct + "% • Осталось " + AndroidUtilities.formatFileSize(remaining) + " (" + AndroidUtilities.formatFileSize(cur) + " / " + AndroidUtilities.formatFileSize(finalTotal) + ")");
+                                        });
+                                    }
+                                }
+                            } finally {
+                                c.disconnect();
+                            }
+                            return null;
+                        }));
+                    }
+                    pool.shutdown();
+                    for (Future<?> f : futures) {
+                        f.get();
+                    }
+                } else {
+                    HttpURLConnection conn = (HttpURLConnection) finalUrl.openConnection();
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(60000);
                     conn.setRequestProperty("User-Agent", "Mintgram");
-                    int code = conn.getResponseCode();
-                    if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
-                        String loc = conn.getHeaderField("Location");
+                    int respCode = conn.getResponseCode();
+                    if (respCode != 200) {
                         conn.disconnect();
-                        if (TextUtils.isEmpty(loc)) {
-                            break;
-                        }
-                        url = new URL(url, loc);
-                        continue;
+                        AndroidUtilities.runOnUIThread(() -> {
+                            progressDialog.dismiss();
+                            Toast.makeText(activity, "Ошибка загрузки (" + respCode + ")", Toast.LENGTH_SHORT).show();
+                        });
+                        return;
                     }
-                    break;
-                }
-
-                int respCode = conn.getResponseCode();
-                if (respCode != 200) {
-                    AndroidUtilities.runOnUIThread(() -> {
-                        progressDialog.dismiss();
-                        Toast.makeText(activity, "Ошибка загрузки (" + respCode + ")", Toast.LENGTH_SHORT).show();
-                    });
-                    return;
-                }
-
-                long contentLen = android.os.Build.VERSION.SDK_INT >= 24 ? conn.getContentLengthLong() : conn.getContentLength();
-                long total = contentLen > 0 ? contentLen : expectedSize;
-                byte[] buf = new byte[16384];
-                long downloaded = 0;
-                int lastPct = -1;
-                long lastUiUpdate = 0;
-                try (InputStream is = conn.getInputStream();
-                     FileOutputStream fos = new FileOutputStream(outFile)) {
-                    int n;
-                    while ((n = is.read(buf)) != -1) {
-                        fos.write(buf, 0, n);
-                        downloaded += n;
-                        long now = System.currentTimeMillis();
-                        if (total > 0) {
-                            int pct = (int) Math.min(100, (downloaded * 100L) / total);
-                            if (pct != lastPct || now - lastUiUpdate > 250) {
-                                lastPct = pct;
+                    byte[] buf = new byte[16384];
+                    long downloaded = 0;
+                    long lastUiUpdate = 0;
+                    try (InputStream is = conn.getInputStream();
+                         FileOutputStream fos = new FileOutputStream(outFile)) {
+                        int n;
+                        while ((n = is.read(buf)) != -1) {
+                            fos.write(buf, 0, n);
+                            downloaded += n;
+                            long now = System.currentTimeMillis();
+                            if (total > 0 && now - lastUiUpdate > 120) {
                                 lastUiUpdate = now;
+                                int pct = (int) Math.min(100, (downloaded * 100L) / total);
                                 long remaining = Math.max(0, total - downloaded);
                                 long finalDownloaded = downloaded;
+                                long finalTotal = total;
                                 AndroidUtilities.runOnUIThread(() -> {
-                                    progressDialog.setProgress(pct);
-                                    progressDialog.setMessage(pct + "% • Осталось " + AndroidUtilities.formatFileSize(remaining) + " (" + AndroidUtilities.formatFileSize(finalDownloaded) + " / " + AndroidUtilities.formatFileSize(total) + ")");
+                                    progressView.setProgress(finalDownloaded / (float) finalTotal);
+                                    statusView.setText(pct + "% • Осталось " + AndroidUtilities.formatFileSize(remaining) + " (" + AndroidUtilities.formatFileSize(finalDownloaded) + " / " + AndroidUtilities.formatFileSize(finalTotal) + ")");
                                 });
                             }
-                        } else if (now - lastUiUpdate > 250) {
-                            lastUiUpdate = now;
-                            long finalDownloaded = downloaded;
-                            AndroidUtilities.runOnUIThread(() -> progressDialog.setMessage("Скачано: " + AndroidUtilities.formatFileSize(finalDownloaded)));
                         }
+                    } finally {
+                        conn.disconnect();
                     }
                 }
 
@@ -277,10 +461,6 @@ public class MintgramUpdater {
                     progressDialog.dismiss();
                     Toast.makeText(activity, "Ошибка загрузки обновления", Toast.LENGTH_SHORT).show();
                 });
-            } finally {
-                if (conn != null) {
-                    conn.disconnect();
-                }
             }
         });
     }
