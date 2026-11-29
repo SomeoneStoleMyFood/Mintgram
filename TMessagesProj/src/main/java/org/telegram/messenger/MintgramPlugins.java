@@ -9,6 +9,10 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Toast;
 
+import com.chaquo.python.PyObject;
+import com.chaquo.python.Python;
+import com.chaquo.python.android.AndroidPlatform;
+
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
@@ -54,6 +58,56 @@ public class MintgramPlugins {
 
     private static final String PREFS = "mintgram_plugins";
     private static final Pattern META_PATTERN = Pattern.compile("__(id|name|description|author|version)__\\s*=\\s*[\"']([^\"']*)[\"']");
+    private static boolean pythonInitialized = false;
+
+    public static synchronized void init() {
+        if (ApplicationLoader.applicationContext == null) {
+            return;
+        }
+        try {
+            if (!pythonInitialized) {
+                top.canyie.pine.PineConfig.debug = false;
+                top.canyie.pine.PineConfig.debuggable = false;
+                if (!Python.isStarted()) {
+                    Python.start(new AndroidPlatform(ApplicationLoader.applicationContext));
+                }
+                pythonInitialized = true;
+            }
+            PyObject loader = Python.getInstance().getModule("plugin_loader");
+            for (PluginInfo info : getPlugins()) {
+                if (info.enabled) {
+                    File f = new File(getPluginsDir(), info.fileName);
+                    loader.callAttr("load_plugin", info.id, f.getAbsolutePath());
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    public static void loadSinglePlugin(PluginInfo info) {
+        if (info == null) return;
+        try {
+            init();
+            File f = new File(getPluginsDir(), info.fileName);
+            if (f.exists()) {
+                Python.getInstance().getModule("plugin_loader").callAttr("load_plugin", info.id, f.getAbsolutePath());
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    public static void unloadSinglePlugin(String id) {
+        if (TextUtils.isEmpty(id)) return;
+        try {
+            if (Python.isStarted()) {
+                Python.getInstance().getModule("plugin_loader").callAttr("unload_plugin", id);
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
 
     public static File getPluginsDir() {
         File dir = new File(ApplicationLoader.getFilesDirFixed(), "mintgram_plugins");
@@ -305,6 +359,9 @@ public class MintgramPlugins {
         File out = new File(getPluginsDir(), new File(fileName).getName());
         try (FileOutputStream fos = new FileOutputStream(out)) {
             fos.write(data);
+            PluginInfo info = parsePluginFile(out);
+            setPluginEnabled(info.id, true);
+            loadSinglePlugin(info);
             return true;
         } catch (Throwable e) {
             FileLog.e(e);
@@ -315,12 +372,23 @@ public class MintgramPlugins {
     public static void setPluginEnabled(String id, boolean enabled) {
         ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit().putBoolean("enabled_" + id, enabled).apply();
+        if (enabled) {
+            for (PluginInfo p : getPlugins()) {
+                if (id.equals(p.id)) {
+                    loadSinglePlugin(p);
+                    break;
+                }
+            }
+        } else {
+            unloadSinglePlugin(id);
+        }
     }
 
     public static void deletePlugin(PluginInfo info) {
         if (info == null || TextUtils.isEmpty(info.fileName)) {
             return;
         }
+        unloadSinglePlugin(info.id);
         new File(getPluginsDir(), info.fileName).delete();
     }
 
@@ -370,6 +438,16 @@ public class MintgramPlugins {
                 }
             } catch (Throwable ignore) {
             }
+        }
+        try {
+            if (Python.isStarted()) {
+                PyObject res = Python.getInstance().getModule("plugin_loader").callAttr("dispatch_send_message", UserConfig.selectedAccount, text);
+                if (res != null) {
+                    text = res.toString();
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
         }
         return text;
     }

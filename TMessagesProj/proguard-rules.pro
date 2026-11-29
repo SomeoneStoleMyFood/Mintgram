@@ -85,3 +85,12 @@
 # Use -keep to explicitly keep any other classes shrinking would remove
 #-dontoptimize
 #-dontobfuscate
+
+-keep class com.chaquo.python.** { *; }
+-dontwarn com.chaquo.python.**
+-keep class top.canyie.pine.** { *; }
+-dontwarn top.canyie.pine.**
+-keep class de.robv.android.xposed.** { *; }
+-dontwarn de.robv.android.xposed.**
+-keep class org.telegram.messenger.MintgramPlugins { *; }
+-keep class org.telegram.messenger.MintgramPlugins$* { *; }

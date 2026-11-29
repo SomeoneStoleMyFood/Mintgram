@@ -7300,6 +7300,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             whenResumed = null;
         }
         org.telegram.messenger.MintgramRichPresence.init();
+        org.telegram.messenger.MintgramPlugins.init();
         org.telegram.messenger.MintgramUpdater.checkOnStartup(this);
 
         if (MessagesController.getInstance(currentAccount).hasSetupEmailSuggestion()) {

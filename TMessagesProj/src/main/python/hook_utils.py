@@ -1,0 +1,79 @@
+from java import jclass, dynamic_proxy
+
+XposedHelpers = jclass("top.canyie.pine.xposed.XposedHelpers")
+XposedBridge = jclass("top.canyie.pine.xposed.XposedBridge")
+XC_MethodHook = jclass("de.robv.android.xposed.XC_MethodHook")
+ApplicationLoader = jclass("org.telegram.messenger.ApplicationLoader")
+
+
+def find_class(class_name):
+    try:
+        cl = ApplicationLoader.applicationContext.getClassLoader()
+        return XposedHelpers.findClass(class_name, cl)
+    except Exception:
+        return None
+
+
+def get_private_field(obj, field_name):
+    try:
+        return XposedHelpers.getObjectField(obj, field_name)
+    except Exception:
+        return None
+
+
+def set_private_field(obj, field_name, value):
+    try:
+        XposedHelpers.setObjectField(obj, field_name, value)
+    except Exception:
+        pass
+
+
+class _PyMethodHookProxy(dynamic_proxy(XC_MethodHook)):
+    def __init__(self, py_hook):
+        super().__init__()
+        self.py_hook = py_hook
+
+    def beforeHookedMethod(self, param):
+        try:
+            if hasattr(self.py_hook, "replace_hooked_method"):
+                res = self.py_hook.replace_hooked_method(param)
+                param.setResult(res)
+            elif hasattr(self.py_hook, "before_hooked_method"):
+                self.py_hook.before_hooked_method(param)
+        except Exception as e:
+            from android_utils import log
+            log(f"Hook before error: {e}")
+
+    def afterHookedMethod(self, param):
+        try:
+            if not hasattr(self.py_hook, "replace_hooked_method") and hasattr(self.py_hook, "after_hooked_method"):
+                self.py_hook.after_hooked_method(param)
+        except Exception as e:
+            from android_utils import log
+            log(f"Hook after error: {e}")
+
+
+def hook_java_method(method, py_hook):
+    if method is None or py_hook is None:
+        return None
+    try:
+        return XposedBridge.hookMethod(method, _PyMethodHookProxy(py_hook))
+    except Exception as e:
+        from android_utils import log
+        log(f"hook_java_method error: {e}")
+        return None
+
+
+def find_and_hook_method(class_or_name, method_name, *args):
+    cls = find_class(class_or_name) if isinstance(class_or_name, str) else class_or_name
+    if cls is None or not args:
+        return None
+    py_hook = args[-1]
+    param_types = list(args[:-1])
+    try:
+        method = XposedHelpers.findMethodExact(cls, method_name, param_types)
+        return hook_java_method(method, py_hook)
+    except Exception as e:
+        from android_utils import log
+        log(f"find_and_hook_method error: {e}")
+        return None
