@@ -45,7 +45,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 public class MintgramUpdater {
 
-    public static final String CURRENT_TAG = "v14.0.3";
+    public static final String CURRENT_TAG = "v14.0.4";
     private static final String RELEASES_API = "https://api.github.com/repos/SomeoneStoleMyFood/Mintgram/releases/latest";
     private static final String PREFS = "mintgram_updater";
     private static boolean checkedThisSession = false;

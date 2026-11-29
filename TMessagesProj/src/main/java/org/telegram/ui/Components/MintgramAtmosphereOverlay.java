@@ -3,7 +3,6 @@ package org.telegram.ui.Components;
 import android.content.Context;
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -20,7 +19,7 @@ import java.util.Random;
 public class MintgramAtmosphereOverlay extends View {
 
     private static class Particle {
-        float x, y, vx, vy, size, angle, vAngle, alpha, phase, z, tilt;
+        float x, y, vx, vy, size, angle, vAngle, alpha, phase, z, tilt, vTilt, life, maxLife;
     }
 
     private static class Ripple {
@@ -32,10 +31,10 @@ public class MintgramAtmosphereOverlay extends View {
     private final Paint softPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint lightPaint1 = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint lightPaint2 = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path leafPath = new Path();
+    private final Path shapePath = new Path();
     private final Random rnd = new Random();
     private Particle[] particles = new Particle[0];
-    private final Ripple[] ripples = new Ripple[8];
+    private final Ripple[] ripples = new Ripple[12];
     private float meteorX = -1, meteorY = -1, meteorVx = 0, meteorVy = 0, meteorLife = 0;
     private int lastEffect = -1;
     private int lastIntensity = -1;
@@ -51,7 +50,7 @@ public class MintgramAtmosphereOverlay extends View {
         setClickable(false);
         setFocusable(false);
         setLayerType(LAYER_TYPE_HARDWARE, null);
-        softPaint.setMaskFilter(new BlurMaskFilter(AndroidUtilities.dp(10), BlurMaskFilter.Blur.NORMAL));
+        softPaint.setMaskFilter(new BlurMaskFilter(AndroidUtilities.dp(12), BlurMaskFilter.Blur.NORMAL));
         for (int i = 0; i < ripples.length; i++) {
             ripples[i] = new Ripple();
         }
@@ -83,6 +82,14 @@ public class MintgramAtmosphereOverlay extends View {
     private int withAlpha(int rgb, float alpha01) {
         int a = Math.max(0, Math.min(255, Math.round(alpha01 * 255f)));
         return (a << 24) | (rgb & 0x00FFFFFF);
+    }
+
+    private float curlNoiseX(float x, float y, float t) {
+        return (float) (Math.sin(y * 0.008f + t * 0.7f) * 0.6f + Math.cos((x + y) * 0.005f - t * 0.5f) * 0.4f);
+    }
+
+    private float curlNoiseY(float x, float y, float t) {
+        return (float) (Math.cos(x * 0.008f - t * 0.6f) * 0.6f + Math.sin((x - y) * 0.005f + t * 0.4f) * 0.4f);
     }
 
     private void updateLightingShader() {
@@ -131,13 +138,13 @@ public class MintgramAtmosphereOverlay extends View {
         }
         int baseCount;
         switch (lastEffect) {
-            case MintgramAtmosphere.EFFECT_RAIN: baseCount = 65; break;
-            case MintgramAtmosphere.EFFECT_SNOW: baseCount = 46; break;
+            case MintgramAtmosphere.EFFECT_RAIN: baseCount = 70; break;
+            case MintgramAtmosphere.EFFECT_SNOW: baseCount = 48; break;
             case MintgramAtmosphere.EFFECT_LEAVES:
             case MintgramAtmosphere.EFFECT_SAKURA: baseCount = 24; break;
-            case MintgramAtmosphere.EFFECT_SMOKE: baseCount = 16; break;
-            case MintgramAtmosphere.EFFECT_FIREFLIES: baseCount = 30; break;
-            case MintgramAtmosphere.EFFECT_STARS: baseCount = 55; break;
+            case MintgramAtmosphere.EFFECT_SMOKE: baseCount = 18; break;
+            case MintgramAtmosphere.EFFECT_FIREFLIES: baseCount = 28; break;
+            case MintgramAtmosphere.EFFECT_STARS: baseCount = 60; break;
             default: baseCount = 0;
         }
         float mult = lastIntensity == 0 ? 0.55f : (lastIntensity == 2 ? 1.65f : 1f);
@@ -150,44 +157,48 @@ public class MintgramAtmosphereOverlay extends View {
     }
 
     private void resetParticle(Particle p, boolean randomY) {
-        p.z = 0.45f + rnd.nextFloat() * 0.85f;
+        p.z = 0.4f + rnd.nextFloat() * 0.9f;
         p.x = rnd.nextFloat() * Math.max(1, lastW);
-        p.y = randomY ? rnd.nextFloat() * Math.max(1, lastH) : -AndroidUtilities.dp(28);
+        p.y = randomY ? rnd.nextFloat() * Math.max(1, lastH) : -AndroidUtilities.dp(32);
         p.phase = rnd.nextFloat() * 6.28f;
         p.angle = rnd.nextFloat() * 360f;
         p.tilt = rnd.nextFloat() * 6.28f;
+        p.vTilt = 1.4f + rnd.nextFloat() * 2.2f;
+        p.life = randomY ? rnd.nextFloat() : 0f;
+        p.maxLife = 4f + rnd.nextFloat() * 4f;
         if (lastEffect == MintgramAtmosphere.EFFECT_RAIN) {
-            p.vx = (AndroidUtilities.dp(36) + rnd.nextFloat() * AndroidUtilities.dp(18)) * p.z;
-            p.vy = (AndroidUtilities.dp(560) + rnd.nextFloat() * AndroidUtilities.dp(220)) * p.z;
-            p.size = (AndroidUtilities.dp(14) + rnd.nextFloat() * AndroidUtilities.dp(12)) * p.z;
-            p.alpha = (0.18f + rnd.nextFloat() * 0.30f) * p.z;
+            p.vx = (AndroidUtilities.dp(34) + rnd.nextFloat() * AndroidUtilities.dp(18)) * p.z;
+            p.vy = (AndroidUtilities.dp(620) + rnd.nextFloat() * AndroidUtilities.dp(240)) * p.z;
+            p.size = (AndroidUtilities.dp(16) + rnd.nextFloat() * AndroidUtilities.dp(14)) * p.z;
+            p.alpha = (0.16f + rnd.nextFloat() * 0.28f) * p.z;
         } else if (lastEffect == MintgramAtmosphere.EFFECT_SNOW) {
-            p.vx = (rnd.nextFloat() - 0.5f) * AndroidUtilities.dp(16) * p.z;
-            p.vy = (AndroidUtilities.dp(38) + rnd.nextFloat() * AndroidUtilities.dp(46)) * p.z;
-            p.size = (AndroidUtilities.dp(2.0f) + rnd.nextFloat() * AndroidUtilities.dp(3.2f)) * p.z;
-            p.alpha = (0.30f + rnd.nextFloat() * 0.45f) * Math.min(1f, p.z);
+            p.vx = (rnd.nextFloat() - 0.5f) * AndroidUtilities.dp(14) * p.z;
+            p.vy = (AndroidUtilities.dp(34) + rnd.nextFloat() * AndroidUtilities.dp(42)) * p.z;
+            p.size = (AndroidUtilities.dp(3.2f) + rnd.nextFloat() * AndroidUtilities.dp(4.0f)) * p.z;
+            p.vAngle = (rnd.nextFloat() - 0.5f) * 45f;
+            p.alpha = (0.35f + rnd.nextFloat() * 0.45f) * Math.min(1f, p.z);
         } else if (lastEffect == MintgramAtmosphere.EFFECT_LEAVES || lastEffect == MintgramAtmosphere.EFFECT_SAKURA) {
-            p.vx = (AndroidUtilities.dp(14) + rnd.nextFloat() * AndroidUtilities.dp(24)) * p.z;
-            p.vy = (AndroidUtilities.dp(46) + rnd.nextFloat() * AndroidUtilities.dp(40)) * p.z;
-            p.size = (AndroidUtilities.dp(5.5f) + rnd.nextFloat() * AndroidUtilities.dp(4.5f)) * p.z;
-            p.vAngle = (rnd.nextFloat() - 0.5f) * 85f;
-            p.alpha = (0.45f + rnd.nextFloat() * 0.35f) * Math.min(1f, p.z);
+            p.vx = (AndroidUtilities.dp(16) + rnd.nextFloat() * AndroidUtilities.dp(22)) * p.z;
+            p.vy = (AndroidUtilities.dp(42) + rnd.nextFloat() * AndroidUtilities.dp(36)) * p.z;
+            p.size = (AndroidUtilities.dp(6.5f) + rnd.nextFloat() * AndroidUtilities.dp(5.0f)) * p.z;
+            p.vAngle = (rnd.nextFloat() - 0.5f) * 90f;
+            p.alpha = (0.50f + rnd.nextFloat() * 0.35f) * Math.min(1f, p.z);
         } else if (lastEffect == MintgramAtmosphere.EFFECT_SMOKE) {
-            p.y = randomY ? rnd.nextFloat() * lastH : lastH + AndroidUtilities.dp(70);
+            p.y = randomY ? rnd.nextFloat() * lastH : lastH + AndroidUtilities.dp(60);
             p.vx = (rnd.nextFloat() - 0.5f) * AndroidUtilities.dp(12);
-            p.vy = -(AndroidUtilities.dp(14) + rnd.nextFloat() * AndroidUtilities.dp(18)) * p.z;
-            p.size = (AndroidUtilities.dp(54) + rnd.nextFloat() * AndroidUtilities.dp(56)) * p.z;
-            p.alpha = 0.04f + rnd.nextFloat() * 0.05f;
+            p.vy = -(AndroidUtilities.dp(16) + rnd.nextFloat() * AndroidUtilities.dp(20)) * p.z;
+            p.size = (AndroidUtilities.dp(44) + rnd.nextFloat() * AndroidUtilities.dp(56)) * p.z;
+            p.alpha = 0.055f + rnd.nextFloat() * 0.05f;
         } else if (lastEffect == MintgramAtmosphere.EFFECT_FIREFLIES) {
-            p.vx = (rnd.nextFloat() - 0.5f) * AndroidUtilities.dp(20) * p.z;
-            p.vy = (rnd.nextFloat() - 0.5f) * AndroidUtilities.dp(20) * p.z;
-            p.size = (AndroidUtilities.dp(2.6f) + rnd.nextFloat() * AndroidUtilities.dp(3.0f)) * p.z;
-            p.alpha = 0.45f + rnd.nextFloat() * 0.45f;
+            p.vx = (rnd.nextFloat() - 0.5f) * AndroidUtilities.dp(18) * p.z;
+            p.vy = (rnd.nextFloat() - 0.5f) * AndroidUtilities.dp(18) * p.z;
+            p.size = (AndroidUtilities.dp(2.6f) + rnd.nextFloat() * AndroidUtilities.dp(3.2f)) * p.z;
+            p.alpha = 0.55f + rnd.nextFloat() * 0.4f;
         } else if (lastEffect == MintgramAtmosphere.EFFECT_STARS) {
             p.vx = 0;
             p.vy = 0;
-            p.size = (AndroidUtilities.dp(1.0f) + rnd.nextFloat() * AndroidUtilities.dp(1.6f)) * p.z;
-            p.alpha = 0.25f + rnd.nextFloat() * 0.65f;
+            p.size = (AndroidUtilities.dp(1.2f) + rnd.nextFloat() * AndroidUtilities.dp(2.0f)) * p.z;
+            p.alpha = 0.25f + rnd.nextFloat() * 0.7f;
         }
     }
 
@@ -198,11 +209,67 @@ public class MintgramAtmosphereOverlay extends View {
                 r.x = x;
                 r.y = y;
                 r.radius = AndroidUtilities.dp(2);
-                r.maxRadius = AndroidUtilities.dp(12) + rnd.nextFloat() * AndroidUtilities.dp(10);
-                r.alpha = 0.32f;
+                r.maxRadius = AndroidUtilities.dp(14) + rnd.nextFloat() * AndroidUtilities.dp(12);
+                r.alpha = 0.35f;
                 return;
             }
         }
+    }
+
+    private void drawDendriticSnowflake(Canvas canvas, float cx, float cy, float r, float rotDeg, float alpha) {
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeWidth(Math.max(1.2f, r * 0.14f));
+        paint.setColor(0xFFFFFFFF);
+        paint.setAlpha((int) (alpha * 255));
+        canvas.save();
+        canvas.translate(cx, cy);
+        canvas.rotate(rotDeg);
+        for (int i = 0; i < 6; i++) {
+            canvas.rotate(60f);
+            canvas.drawLine(0, 0, 0, -r, paint);
+            float b1 = -r * 0.48f;
+            float b2 = -r * 0.74f;
+            canvas.drawLine(0, b1, r * 0.28f, b1 - r * 0.24f, paint);
+            canvas.drawLine(0, b1, -r * 0.28f, b1 - r * 0.24f, paint);
+            canvas.drawLine(0, b2, r * 0.18f, b2 - r * 0.16f, paint);
+            canvas.drawLine(0, b2, -r * 0.18f, b2 - r * 0.16f, paint);
+        }
+        canvas.restore();
+    }
+
+    private void drawOrganicLeafOrPetal(Canvas canvas, Particle p, boolean sakura) {
+        paint.setStyle(Paint.Style.FILL);
+        int baseColor = sakura ? (p.z > 0.85f ? 0xFFFFC1D0 : 0xFFFF9EBB) : (p.z > 0.9f ? 0xFFE67E22 : 0xFFD35400);
+        paint.setColor(baseColor);
+        paint.setAlpha((int) (p.alpha * 255));
+        canvas.save();
+        canvas.translate(p.x, p.y);
+        canvas.rotate(p.angle);
+        canvas.scale(1f, 0.38f + 0.62f * Math.abs((float) Math.cos(p.tilt)));
+        shapePath.rewind();
+        float s = p.size;
+        if (sakura) {
+            shapePath.moveTo(0, s * 0.8f);
+            shapePath.cubicTo(-s * 0.9f, s * 0.3f, -s * 0.8f, -s * 0.8f, -s * 0.18f, -s * 0.72f);
+            shapePath.lineTo(0, -s * 0.48f);
+            shapePath.lineTo(s * 0.18f, -s * 0.72f);
+            shapePath.cubicTo(s * 0.8f, -s * 0.8f, s * 0.9f, s * 0.3f, 0, s * 0.8f);
+        } else {
+            shapePath.moveTo(-s, 0);
+            shapePath.cubicTo(-s * 0.5f, -s * 0.9f, s * 0.2f, -s * 0.85f, s, 0);
+            shapePath.cubicTo(s * 0.2f, s * 0.85f, -s * 0.5f, s * 0.9f, -s, 0);
+        }
+        shapePath.close();
+        canvas.drawPath(shapePath, paint);
+        if (!sakura) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, s * 0.08f));
+            paint.setColor(0xFFA04000);
+            paint.setAlpha((int) (p.alpha * 180));
+            canvas.drawLine(-s * 0.85f, 0, s * 0.8f, 0, paint);
+        }
+        canvas.restore();
     }
 
     @Override
@@ -222,6 +289,7 @@ public class MintgramAtmosphereOverlay extends View {
         long now = SystemClock.uptimeMillis();
         float dt = lastFrameMs == 0 ? 0.016f : Math.min(0.05f, (now - lastFrameMs) / 1000f);
         lastFrameMs = now;
+        float timeSec = now / 1000f;
 
         if (lastLighting != MintgramAtmosphere.LIGHT_NONE) {
             float breathe = 0.86f + 0.14f * (float) Math.sin(now / 2600.0);
@@ -243,129 +311,139 @@ public class MintgramAtmosphereOverlay extends View {
             return;
         }
 
-        float windGust = (float) Math.sin(now / 3200.0) * AndroidUtilities.dp(14);
-
         for (Particle p : particles) {
-            p.phase += dt * 2.1f;
+            p.phase += dt * 2.0f;
+            float cxNoise = curlNoiseX(p.x, p.y, timeSec);
+            float cyNoise = curlNoiseY(p.x, p.y, timeSec);
+
             if (lastEffect == MintgramAtmosphere.EFFECT_RAIN) {
-                p.x += p.vx * dt;
+                p.x += (p.vx + cxNoise * AndroidUtilities.dp(14)) * dt;
                 p.y += p.vy * dt;
-                if (p.y > lastH - AndroidUtilities.dp(24) && rnd.nextFloat() < 0.06f) {
-                    spawnRipple(p.x, lastH - AndroidUtilities.dp(8) - rnd.nextFloat() * AndroidUtilities.dp(40));
+                if (p.y > lastH - AndroidUtilities.dp(24) && rnd.nextFloat() < 0.07f) {
+                    spawnRipple(p.x, lastH - AndroidUtilities.dp(6) - rnd.nextFloat() * AndroidUtilities.dp(42));
                 }
                 if (p.y > lastH + 30 || p.x > lastW + 30) resetParticle(p, false);
                 float dx = p.vx * 0.028f;
                 float dy = p.size;
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeCap(Paint.Cap.ROUND);
-                paint.setStrokeWidth(AndroidUtilities.dp(1.1f) * p.z);
-                paint.setShader(new LinearGradient(p.x, p.y, p.x + dx, p.y + dy, 0x00A6D8FF, withAlpha(0xB8E2FF, p.alpha), Shader.TileMode.CLAMP));
+                paint.setStrokeWidth(AndroidUtilities.dp(1.2f) * p.z);
+                paint.setShader(new LinearGradient(p.x, p.y, p.x + dx, p.y + dy, 0x00A6D8FF, withAlpha(0xC8EAFF, p.alpha), Shader.TileMode.CLAMP));
                 canvas.drawLine(p.x, p.y, p.x + dx, p.y + dy, paint);
                 paint.setShader(null);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(0xFFFFFFFF);
+                paint.setAlpha((int) (p.alpha * 190));
+                canvas.drawCircle(p.x + dx, p.y + dy, AndroidUtilities.dp(0.9f) * p.z, paint);
             } else if (lastEffect == MintgramAtmosphere.EFFECT_SNOW) {
-                p.x += (p.vx + windGust * 0.4f + (float) Math.sin(p.phase) * AndroidUtilities.dp(14)) * dt;
-                p.y += p.vy * dt;
+                p.x += (p.vx + cxNoise * AndroidUtilities.dp(22)) * dt;
+                p.y += (p.vy + cyNoise * AndroidUtilities.dp(8)) * dt;
+                p.angle += p.vAngle * dt;
                 if (p.y > lastH + 20) resetParticle(p, false);
                 if (p.x < -20) p.x = lastW + 10;
                 if (p.x > lastW + 20) p.x = -10;
-                softPaint.setColor(0xFFFFFFFF);
-                softPaint.setAlpha((int) (p.alpha * 140));
-                canvas.drawCircle(p.x, p.y, p.size * 1.6f, softPaint);
-                paint.setStyle(Paint.Style.FILL);
-                paint.setColor(0xFFFFFFFF);
-                paint.setAlpha((int) (p.alpha * 255));
-                canvas.drawCircle(p.x, p.y, p.size * 0.85f, paint);
+                if (p.z > 0.88f) {
+                    drawDendriticSnowflake(canvas, p.x, p.y, p.size, p.angle, p.alpha);
+                } else {
+                    softPaint.setColor(0xFFFFFFFF);
+                    softPaint.setAlpha((int) (p.alpha * 180));
+                    canvas.drawCircle(p.x, p.y, p.size * 1.15f, softPaint);
+                }
             } else if (lastEffect == MintgramAtmosphere.EFFECT_LEAVES || lastEffect == MintgramAtmosphere.EFFECT_SAKURA) {
-                p.x += (p.vx + windGust + (float) Math.sin(p.phase) * AndroidUtilities.dp(22)) * dt;
-                p.y += p.vy * dt;
+                p.x += (p.vx + cxNoise * AndroidUtilities.dp(28)) * dt;
+                p.y += (p.vy + cyNoise * AndroidUtilities.dp(10)) * dt;
                 p.angle += p.vAngle * dt;
-                p.tilt += dt * 2.4f;
+                p.tilt += dt * p.vTilt;
                 if (p.y > lastH + 30 || p.x > lastW + 40) resetParticle(p, false);
-                paint.setStyle(Paint.Style.FILL);
-                paint.setColor(lastEffect == MintgramAtmosphere.EFFECT_SAKURA ? 0xFFFFB7C5 : (p.z > 0.9f ? 0xFFE67E22 : 0xFFD35400));
-                paint.setAlpha((int) (p.alpha * 255));
-                canvas.save();
-                canvas.translate(p.x, p.y);
-                canvas.rotate(p.angle);
-                canvas.scale(1f, 0.45f + 0.55f * Math.abs((float) Math.cos(p.tilt)));
-                leafPath.rewind();
-                leafPath.moveTo(-p.size, 0);
-                leafPath.quadTo(0, -p.size * 0.72f, p.size, 0);
-                leafPath.quadTo(0, p.size * 0.72f, -p.size, 0);
-                leafPath.close();
-                canvas.drawPath(leafPath, paint);
-                canvas.restore();
+                drawOrganicLeafOrPetal(canvas, p, lastEffect == MintgramAtmosphere.EFFECT_SAKURA);
             } else if (lastEffect == MintgramAtmosphere.EFFECT_SMOKE) {
-                p.x += (p.vx + windGust * 0.3f + (float) Math.sin(p.phase * 0.5f) * AndroidUtilities.dp(10)) * dt;
+                p.life += dt / p.maxLife;
+                p.x += (p.vx + cxNoise * AndroidUtilities.dp(18)) * dt;
                 p.y += p.vy * dt;
-                p.size += dt * AndroidUtilities.dp(2.5f);
-                if (p.y < -p.size * 2) resetParticle(p, false);
+                p.size += dt * AndroidUtilities.dp(4f);
+                if (p.life >= 1f || p.y < -p.size * 2) resetParticle(p, false);
+                float fade = (float) Math.sin(Math.PI * Math.max(0f, Math.min(1f, p.life)));
                 softPaint.setColor(0xFFCFD8DC);
-                softPaint.setAlpha((int) (p.alpha * 255));
+                softPaint.setAlpha((int) (p.alpha * fade * 255));
                 canvas.drawCircle(p.x, p.y, p.size, softPaint);
             } else if (lastEffect == MintgramAtmosphere.EFFECT_FIREFLIES) {
-                p.x += (p.vx + (float) Math.cos(p.phase) * AndroidUtilities.dp(12)) * dt;
-                p.y += (p.vy + (float) Math.sin(p.phase) * AndroidUtilities.dp(12)) * dt;
+                p.x += (p.vx + cxNoise * AndroidUtilities.dp(26)) * dt;
+                p.y += (p.vy + cyNoise * AndroidUtilities.dp(26)) * dt;
                 if (p.x < 0) p.x = lastW;
                 if (p.x > lastW) p.x = 0;
                 if (p.y < 0) p.y = lastH;
                 if (p.y > lastH) p.y = 0;
-                float pulse = 0.25f + 0.75f * (0.5f + 0.5f * (float) Math.sin(p.phase * 1.4f));
-                softPaint.setColor(0xFFA7FF83);
-                softPaint.setAlpha((int) (p.alpha * pulse * 170));
-                canvas.drawCircle(p.x, p.y, p.size * 2.4f, softPaint);
+                float pulse = (float) Math.pow(0.5 + 0.5 * Math.sin(p.phase * 1.3f), 2.0);
+                softPaint.setColor(0xFF9BFF7A);
+                softPaint.setAlpha((int) (p.alpha * (0.2f + 0.8f * pulse) * 190));
+                canvas.drawCircle(p.x, p.y, p.size * 2.8f, softPaint);
                 paint.setStyle(Paint.Style.FILL);
-                paint.setColor(0xFFE8FFD6);
-                paint.setAlpha((int) (p.alpha * pulse * 255));
-                canvas.drawCircle(p.x, p.y, p.size * 0.75f, paint);
+                paint.setColor(0xFFF3FFE2);
+                paint.setAlpha((int) (p.alpha * (0.35f + 0.65f * pulse) * 255));
+                canvas.drawCircle(p.x, p.y, p.size * 0.7f, paint);
             } else if (lastEffect == MintgramAtmosphere.EFFECT_STARS) {
-                float twinkle = 0.2f + 0.8f * (0.5f + 0.5f * (float) Math.sin(p.phase * 1.3f));
+                float twinkle = 0.2f + 0.8f * (float) Math.pow(0.5 + 0.5 * Math.sin(p.phase * 1.4f), 1.8);
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(0xFFFFFFFF);
                 paint.setAlpha((int) (p.alpha * twinkle * 255));
-                canvas.drawCircle(p.x, p.y, p.size, paint);
+                canvas.drawCircle(p.x, p.y, p.size * 0.75f, paint);
+                if (p.z > 1.0f) {
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(AndroidUtilities.dp(0.8f));
+                    float spike = p.size * 2.6f * twinkle;
+                    canvas.drawLine(p.x - spike, p.y, p.x + spike, p.y, paint);
+                    canvas.drawLine(p.x, p.y - spike, p.x, p.y + spike, paint);
+                }
             }
         }
 
         if (lastEffect == MintgramAtmosphere.EFFECT_RAIN) {
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(AndroidUtilities.dp(1f));
+            paint.setStrokeWidth(AndroidUtilities.dp(1.1f));
             for (Ripple r : ripples) {
                 if (!r.active) continue;
-                r.radius += dt * AndroidUtilities.dp(32);
-                r.alpha -= dt * 0.55f;
+                r.radius += dt * AndroidUtilities.dp(34);
+                r.alpha -= dt * 0.52f;
                 if (r.alpha <= 0f || r.radius >= r.maxRadius) {
                     r.active = false;
                 } else {
                     paint.setColor(0xFFA6D8FF);
                     paint.setAlpha((int) (r.alpha * 255));
                     canvas.save();
-                    canvas.scale(1f, 0.35f, r.x, r.y);
+                    canvas.scale(1f, 0.34f, r.x, r.y);
                     canvas.drawCircle(r.x, r.y, r.radius, paint);
+                    if (r.radius > AndroidUtilities.dp(5)) {
+                        paint.setAlpha((int) (r.alpha * 130));
+                        canvas.drawCircle(r.x, r.y, r.radius * 0.55f, paint);
+                    }
                     canvas.restore();
                 }
             }
         }
 
         if (lastEffect == MintgramAtmosphere.EFFECT_STARS) {
-            if (meteorLife <= 0f && rnd.nextFloat() < 0.006f) {
-                meteorX = rnd.nextFloat() * lastW * 0.8f;
+            if (meteorLife <= 0f && rnd.nextFloat() < 0.008f) {
+                meteorX = rnd.nextFloat() * lastW * 0.75f;
                 meteorY = rnd.nextFloat() * lastH * 0.35f;
-                meteorVx = AndroidUtilities.dp(380);
-                meteorVy = AndroidUtilities.dp(220);
+                meteorVx = AndroidUtilities.dp(420);
+                meteorVy = AndroidUtilities.dp(240);
                 meteorLife = 1f;
             }
             if (meteorLife > 0f) {
                 meteorX += meteorVx * dt;
                 meteorY += meteorVy * dt;
-                meteorLife -= dt * 1.6f;
+                meteorLife -= dt * 1.5f;
                 if (meteorLife > 0f) {
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeCap(Paint.Cap.ROUND);
-                    paint.setStrokeWidth(AndroidUtilities.dp(2));
-                    paint.setShader(new LinearGradient(meteorX - meteorVx * 0.08f, meteorY - meteorVy * 0.08f, meteorX, meteorY, 0x00FFFFFF, withAlpha(0xFFFFFF, meteorLife * 0.85f), Shader.TileMode.CLAMP));
-                    canvas.drawLine(meteorX - meteorVx * 0.08f, meteorY - meteorVy * 0.08f, meteorX, meteorY, paint);
+                    paint.setStrokeWidth(AndroidUtilities.dp(2.2f));
+                    paint.setShader(new LinearGradient(meteorX - meteorVx * 0.09f, meteorY - meteorVy * 0.09f, meteorX, meteorY, 0x00FFFFFF, withAlpha(0xFFFFFF, meteorLife * 0.9f), Shader.TileMode.CLAMP));
+                    canvas.drawLine(meteorX - meteorVx * 0.09f, meteorY - meteorVy * 0.09f, meteorX, meteorY, paint);
                     paint.setShader(null);
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(0xFFFFFFFF);
+                    paint.setAlpha((int) (meteorLife * 255));
+                    canvas.drawCircle(meteorX, meteorY, AndroidUtilities.dp(2.2f), paint);
                 }
             }
         }
