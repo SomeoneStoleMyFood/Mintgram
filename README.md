@@ -93,5 +93,5 @@ Badges are fetched from [`bdgs.json`](https://raw.githubusercontent.com/SomeoneS
 ---
 
 <div align="center">
-  <sub>Licensed under GNU GPL v2 or later • Based on Telegram for Android</sub>
+  <sub>Licensed under GNU GPL v3 • Based on Telegram for Android</sub>
 </div>
