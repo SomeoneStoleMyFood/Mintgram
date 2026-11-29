@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="mintgram_icon.png" alt="Mintgram" width="110" height="110" />
+
 # Mintgram
 
 **Material 3 Expressive Telegram Client for Android**
