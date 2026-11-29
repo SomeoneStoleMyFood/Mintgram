@@ -1,9 +1,23 @@
 package org.telegram.messenger;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Toast;
 
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BottomSheet;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.HeaderCell;
+import org.telegram.ui.Cells.TextCheckCell;
+import org.telegram.ui.Cells.TextSettingsCell;
+import org.telegram.ui.Components.LayoutHelper;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -14,6 +28,15 @@ import java.util.regex.Pattern;
 
 public class MintgramPlugins {
 
+    public static class PluginSetting {
+        public String type;
+        public String key;
+        public String text;
+        public String subtext;
+        public String defaultValue;
+        public List<String> items = new ArrayList<>();
+    }
+
     public static class PluginInfo {
         public String id;
         public String name;
@@ -22,6 +45,11 @@ public class MintgramPlugins {
         public String version;
         public String fileName;
         public boolean enabled;
+        public List<PluginSetting> settings = new ArrayList<>();
+
+        public boolean hasSettings() {
+            return settings != null && !settings.isEmpty();
+        }
     }
 
     private static final String PREFS = "mintgram_plugins";
@@ -63,7 +91,7 @@ public class MintgramPlugins {
         info.author = "Unknown";
         info.version = "1.0";
         try (FileInputStream fis = new FileInputStream(file)) {
-            byte[] buf = new byte[(int) Math.min(file.length(), 16384)];
+            byte[] buf = new byte[(int) Math.min(file.length(), 65536)];
             int n = fis.read(buf);
             if (n > 0) {
                 String content = new String(buf, 0, n, "UTF-8");
@@ -77,11 +105,194 @@ public class MintgramPlugins {
                     else if ("author".equals(k)) info.author = v;
                     else if ("version".equals(k)) info.version = v;
                 }
+                parsePluginSettings(content, info.settings);
             }
         } catch (Throwable e) {
             FileLog.e(e);
         }
         return info;
+    }
+
+    private static void parsePluginSettings(String content, List<PluginSetting> out) {
+        Matcher callMatcher = Pattern.compile("(Switch|Input|Selector|Header)\\s*\\(([^)]*)\\)").matcher(content);
+        while (callMatcher.find()) {
+            String kind = callMatcher.group(1).toLowerCase();
+            String args = callMatcher.group(2);
+            PluginSetting s = new PluginSetting();
+            s.type = kind;
+            s.key = extractArg(args, "key");
+            s.text = extractArg(args, "text");
+            s.subtext = extractArg(args, "subtext");
+            s.defaultValue = extractRawDefault(args);
+            if ("selector".equals(kind)) {
+                Matcher itemsMatcher = Pattern.compile("items\\s*=\\s*\\[([^\\]]*)\\]").matcher(args);
+                if (itemsMatcher.find()) {
+                    Matcher itemStr = Pattern.compile("[\"']([^\"']*)[\"']").matcher(itemsMatcher.group(1));
+                    while (itemStr.find()) {
+                        s.items.add(itemStr.group(1));
+                    }
+                }
+            }
+            if ("header".equals(kind) && !TextUtils.isEmpty(s.text)) {
+                out.add(s);
+            } else if (!TextUtils.isEmpty(s.key) || !TextUtils.isEmpty(s.text)) {
+                if (TextUtils.isEmpty(s.key)) {
+                    s.key = s.text;
+                }
+                if (TextUtils.isEmpty(s.text)) {
+                    s.text = s.key;
+                }
+                out.add(s);
+            }
+        }
+    }
+
+    private static String extractArg(String args, String name) {
+        Matcher m = Pattern.compile(name + "\\s*=\\s*[\"']([^\"']*)[\"']").matcher(args);
+        return m.find() ? m.group(1) : "";
+    }
+
+    private static String extractRawDefault(String args) {
+        Matcher strM = Pattern.compile("default\\s*=\\s*[\"']([^\"']*)[\"']").matcher(args);
+        if (strM.find()) {
+            return strM.group(1);
+        }
+        Matcher rawM = Pattern.compile("default\\s*=\\s*(True|False|true|false|\\d+)").matcher(args);
+        if (rawM.find()) {
+            return rawM.group(1).toLowerCase();
+        }
+        return "";
+    }
+
+    public static boolean getPluginSettingBool(String pluginId, String key, boolean def) {
+        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getBoolean("setting_" + pluginId + "_" + key, def);
+    }
+
+    public static void setPluginSettingBool(String pluginId, String key, boolean val) {
+        ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean("setting_" + pluginId + "_" + key, val).apply();
+    }
+
+    public static String getPluginSettingString(String pluginId, String key, String def) {
+        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString("setting_" + pluginId + "_" + key, def);
+    }
+
+    public static void setPluginSettingString(String pluginId, String key, String val) {
+        ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putString("setting_" + pluginId + "_" + key, val).apply();
+    }
+
+    public static int getPluginSettingInt(String pluginId, String key, int def) {
+        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getInt("setting_" + pluginId + "_" + key, def);
+    }
+
+    public static void setPluginSettingInt(String pluginId, String key, int val) {
+        ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putInt("setting_" + pluginId + "_" + key, val).apply();
+    }
+
+    public static void showPluginSettingsSheet(Activity activity, PluginInfo info, Theme.ResourcesProvider resourcesProvider, Runnable onUpdate) {
+        if (activity == null || info == null) {
+            return;
+        }
+        BottomSheet.Builder builder = new BottomSheet.Builder(activity, false, resourcesProvider);
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+
+        HeaderCell titleCell = new HeaderCell(activity, resourcesProvider);
+        titleCell.setText(info.name + " v" + info.version);
+        container.addView(titleCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCheckCell enabledCell = new TextCheckCell(activity, resourcesProvider);
+        enabledCell.setTextAndCheck("Включить плагин", info.enabled, true);
+        enabledCell.setOnClickListener(v -> {
+            info.enabled = !info.enabled;
+            setPluginEnabled(info.id, info.enabled);
+            enabledCell.setChecked(info.enabled);
+            if (onUpdate != null) onUpdate.run();
+        });
+        container.addView(enabledCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        for (int i = 0; i < info.settings.size(); i++) {
+            PluginSetting s = info.settings.get(i);
+            boolean divider = i < info.settings.size() - 1;
+            if ("header".equals(s.type)) {
+                HeaderCell h = new HeaderCell(activity, resourcesProvider);
+                h.setText(s.text);
+                container.addView(h, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            } else if ("switch".equals(s.type)) {
+                boolean def = "true".equalsIgnoreCase(s.defaultValue);
+                boolean val = getPluginSettingBool(info.id, s.key, def);
+                TextCheckCell c = new TextCheckCell(activity, resourcesProvider);
+                if (!TextUtils.isEmpty(s.subtext)) {
+                    c.setTextAndValueAndCheck(s.text, s.subtext, val, true, divider);
+                } else {
+                    c.setTextAndCheck(s.text, val, divider);
+                }
+                c.setOnClickListener(v -> {
+                    boolean next = !getPluginSettingBool(info.id, s.key, def);
+                    setPluginSettingBool(info.id, s.key, next);
+                    c.setChecked(next);
+                });
+                container.addView(c, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            } else if ("input".equals(s.type)) {
+                TextSettingsCell c = new TextSettingsCell(activity, resourcesProvider);
+                String val = getPluginSettingString(info.id, s.key, s.defaultValue);
+                c.setTextAndValue(s.text, TextUtils.isEmpty(val) ? "Не задано" : val, divider);
+                c.setOnClickListener(v -> {
+                    EditText edit = new EditText(activity);
+                    edit.setText(getPluginSettingString(info.id, s.key, s.defaultValue));
+                    edit.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+                    int pad = AndroidUtilities.dp(20);
+                    LinearLayout wrap = new LinearLayout(activity);
+                    wrap.setPadding(pad, AndroidUtilities.dp(8), pad, 0);
+                    wrap.addView(edit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                    new AlertDialog.Builder(activity, resourcesProvider)
+                            .setTitle(s.text)
+                            .setView(wrap)
+                            .setPositiveButton("Сохранить", (d, w) -> {
+                                String next = edit.getText().toString();
+                                setPluginSettingString(info.id, s.key, next);
+                                c.setTextAndValue(s.text, TextUtils.isEmpty(next) ? "Не задано" : next, divider);
+                            })
+                            .setNegativeButton("Отмена", null)
+                            .show();
+                });
+                container.addView(c, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            } else if ("selector".equals(s.type)) {
+                int defIdx = 0;
+                try {
+                    if (!TextUtils.isEmpty(s.defaultValue)) defIdx = Integer.parseInt(s.defaultValue);
+                } catch (Throwable ignore) {
+                }
+                int finalDefIdx = defIdx;
+                int cur = getPluginSettingInt(info.id, s.key, finalDefIdx);
+                String curLabel = (cur >= 0 && cur < s.items.size()) ? s.items.get(cur) : String.valueOf(cur);
+                TextSettingsCell c = new TextSettingsCell(activity, resourcesProvider);
+                c.setTextAndValue(s.text, curLabel, divider);
+                c.setOnClickListener(v -> {
+                    if (s.items.isEmpty()) return;
+                    CharSequence[] items = s.items.toArray(new CharSequence[0]);
+                    new AlertDialog.Builder(activity, resourcesProvider)
+                            .setTitle(s.text)
+                            .setItems(items, (d, which) -> {
+                                setPluginSettingInt(info.id, s.key, which);
+                                c.setTextAndValue(s.text, s.items.get(which), divider);
+                            })
+                            .show();
+                });
+                container.addView(c, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            }
+        }
+
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(container, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        builder.setCustomView(scroll);
+        BottomSheet sheet = builder.create();
+        sheet.show();
     }
 
     public static boolean importPlugin(String fileName, byte[] data) {
@@ -160,5 +371,65 @@ public class MintgramPlugins {
             }
         }
         return text;
+    }
+
+    public static boolean isPluginFile(String fileName, File f) {
+        if (fileName != null && fileName.toLowerCase().endsWith(".plugin")) {
+            return true;
+        }
+        return f != null && f.getName().toLowerCase().endsWith(".plugin");
+    }
+
+    public static void openPluginInstallDialog(File f, String fileName, Activity activity, Theme.ResourcesProvider resourcesProvider) {
+        if (f == null || !f.exists() || activity == null) {
+            return;
+        }
+        String targetName = !TextUtils.isEmpty(fileName) ? new File(fileName).getName() : f.getName();
+        if (!targetName.toLowerCase().endsWith(".plugin")) {
+            targetName += ".plugin";
+        }
+        PluginInfo info = parsePluginFile(f);
+        String baseName = targetName.toLowerCase().endsWith(".plugin") ? targetName.substring(0, targetName.length() - 7) : targetName;
+        String rawBase = f.getName().replace(".plugin", "");
+        if (TextUtils.isEmpty(info.id) || info.id.equals(rawBase)) {
+            info.id = baseName;
+        }
+        if (TextUtils.isEmpty(info.name) || info.name.equals(rawBase)) {
+            info.name = baseName;
+        }
+        info.fileName = targetName;
+        StringBuilder msg = new StringBuilder();
+        msg.append(info.name).append(" v").append(info.version);
+        msg.append("\nАвтор: ").append(info.author);
+        if (!TextUtils.isEmpty(info.description)) {
+            msg.append("\n\n").append(info.description);
+        }
+        String finalTargetName = targetName;
+        AndroidUtilities.runOnUIThread(() -> {
+            AlertDialog.Builder builder = new AlertDialog.Builder(activity, resourcesProvider);
+            builder.setTitle("Установить плагин?");
+            builder.setMessage(msg.toString());
+            builder.setPositiveButton("Установить", (d, w) -> {
+                try (FileInputStream fis = new FileInputStream(f);
+                     ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = fis.read(buf)) != -1) {
+                        bos.write(buf, 0, n);
+                    }
+                    if (importPlugin(finalTargetName, bos.toByteArray())) {
+                        setPluginEnabled(info.id, true);
+                        Toast.makeText(activity, "Плагин установлен: " + info.name, Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(activity, "Не удалось установить плагин", Toast.LENGTH_SHORT).show();
+                    }
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                    Toast.makeText(activity, "Ошибка чтения плагина", Toast.LENGTH_SHORT).show();
+                }
+            });
+            builder.setNegativeButton("Отмена", null);
+            builder.show();
+        });
     }
 }

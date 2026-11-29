@@ -209,9 +209,13 @@ public class MintgramSettingsActivity extends BaseFragment {
                 startActivityForResult(Intent.createChooser(intent, "Выберите .plugin"), REQUEST_PICK_PLUGIN);
             } else if (position >= pluginsStartRow && position < pluginsEndRow) {
                 MintgramPlugins.PluginInfo info = plugins.get(position - pluginsStartRow);
-                info.enabled = !info.enabled;
-                MintgramPlugins.setPluginEnabled(info.id, info.enabled);
-                ((TextCheckCell) view).setChecked(info.enabled);
+                if (info.hasSettings()) {
+                    MintgramPlugins.showPluginSettingsSheet(getParentActivity(), info, getResourceProvider(), () -> listAdapter.notifyItemChanged(position));
+                } else {
+                    info.enabled = !info.enabled;
+                    MintgramPlugins.setPluginEnabled(info.id, info.enabled);
+                    ((TextCheckCell) view).setChecked(info.enabled);
+                }
             }
         });
 
@@ -226,6 +230,9 @@ public class MintgramSettingsActivity extends BaseFragment {
                     updateRows();
                     listAdapter.notifyDataSetChanged();
                 });
+                if (info.hasSettings()) {
+                    b.setNeutralButton("Настройки", (d, w) -> MintgramPlugins.showPluginSettingsSheet(getParentActivity(), info, getResourceProvider(), () -> listAdapter.notifyItemChanged(position)));
+                }
                 b.setPositiveButton("OK", null);
                 showDialog(b.create());
                 return true;
@@ -343,7 +350,11 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == showIdRow) cell.setTextAndCheck("Показывать ID в профиле", MintgramConfig.showIdInProfile, false);
                 else if (position >= pluginsStartRow && position < pluginsEndRow) {
                     MintgramPlugins.PluginInfo info = plugins.get(position - pluginsStartRow);
-                    cell.setTextAndValueAndCheck(info.name + " v" + info.version, info.description, info.enabled, true, position < pluginsEndRow - 1);
+                    String sub = info.description == null ? "" : info.description;
+                    if (info.hasSettings()) {
+                        sub = sub.isEmpty() ? "Нажмите для настроек" : sub + " • Есть настройки";
+                    }
+                    cell.setTextAndValueAndCheck(info.name + " v" + info.version, sub, info.enabled, true, position < pluginsEndRow - 1);
                 }
             } else if (type == 2) {
                 TextCell cell = (TextCell) holder.itemView;
