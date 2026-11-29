@@ -868,6 +868,22 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             GlassTabView tab = tabs[a];
             tab.setSelected(indexToPosition(a) == position, animated);
         }
+        if (tabsView != null && tabsViewWrapper != null) {
+            Runnable updatePos = () -> {
+                float targetX = position == 0 ? 0f : Math.max(0f, (tabsViewWrapper.getWidth() - tabsView.getWidth()) / 2f - tabsView.getLeft());
+                if (animated) {
+                    tabsView.animate().translationX(targetX).setDuration(260).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
+                } else {
+                    tabsView.animate().cancel();
+                    tabsView.setTranslationX(targetX);
+                }
+            };
+            if (tabsViewWrapper.getWidth() > 0 && tabsView.getWidth() > 0) {
+                updatePos.run();
+            } else {
+                tabsView.post(updatePos);
+            }
+        }
     }
 
     public void setGestureSelectedOverride(float animatedPosition, boolean allow) {

@@ -4279,12 +4279,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (view != null && !openingAvatar) {
                     final int canScroll = view.getTop() - getHeaderExtraHeight();
                     if (!allowPullingDown && canScroll > dy) {
+                        if (dy < -dp(6) && triggerBadgeRefresh != null) {
+                            triggerBadgeRefresh.run();
+                        }
                         dy = canScroll;
                         if (avatarsViewPager.hasImages() && avatarImage.getImageReceiver().hasNotThumb() && !AndroidUtilities.isAccessibilityScreenReaderEnabled() && (!isInLandscapeMode && !AndroidUtilities.isTablet() || hasMainTabs)) {
                             allowPullingDown = false;
-                        }
-                        if (dy < -dp(8) && triggerBadgeRefresh != null) {
-                            triggerBadgeRefresh.run();
                         }
                     } else if (allowPullingDown) {
                         if (dy >= canScroll) {
@@ -5573,7 +5573,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         };
         badgeRefreshIndicator.setImageDrawable(m3BadgeRefreshDrawable);
         badgeRefreshIndicator.setVisibility(View.GONE);
-        contentView.addView(badgeRefreshIndicator, LayoutHelper.createFrame(44, 44, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 72, 0, 0));
+        contentView.addView(badgeRefreshIndicator, LayoutHelper.createFrame(48, 48, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 96, 0, 0));
 
         Runnable refreshBadges = () -> {
             mintgramBadgesContainer.removeAllViews();
