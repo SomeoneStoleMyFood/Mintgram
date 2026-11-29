@@ -5,16 +5,20 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.os.Build;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import org.telegram.messenger.audioinfo.AudioInfo;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
@@ -119,15 +123,39 @@ public class MintgramRichPresence {
         return "✨ В Mintgram";
     }
 
+    public static String getSongTitle() {
+        MessageObject playingMsg = MediaController.getInstance().getPlayingMessageObject();
+        if (playingMsg != null && !MediaController.getInstance().isMessagePaused()) {
+            String title = playingMsg.getMusicTitle();
+            if (TextUtils.isEmpty(title)) {
+                title = playingMsg.getDocumentName();
+            }
+            if (!TextUtils.isEmpty(title)) {
+                return title;
+            }
+        }
+        return !TextUtils.isEmpty(currentTrack) ? currentTrack : getDisplayTitle();
+    }
+
+    public static String getSongArtist() {
+        MessageObject playingMsg = MediaController.getInstance().getPlayingMessageObject();
+        if (playingMsg != null && !MediaController.getInstance().isMessagePaused()) {
+            String author = playingMsg.getMusicAuthor();
+            if (!TextUtils.isEmpty(author)) {
+                return author;
+            }
+        }
+        return !TextUtils.isEmpty(currentArtist) ? currentArtist : "Неизвестный исполнитель";
+    }
+
     public static String getDisplaySubtitle() {
         if (isMusicPlaying()) {
-            MessageObject playingMsg = MediaController.getInstance().getPlayingMessageObject();
-            if (playingMsg != null && !MediaController.getInstance().isMessagePaused()) {
-                return "Слушает музыку в Mintgram";
-            }
-            return "Слушает музыку • Rich Presence";
+            return getSongArtist();
         }
-        return "Rich Presence • Mintgram";
+        if (!TextUtils.isEmpty(MintgramConfig.richPresenceDescription)) {
+            return MintgramConfig.richPresenceDescription;
+        }
+        return "На связи";
     }
 
     public static FrameLayout createProfileCard(Context context, Theme.ResourcesProvider resourcesProvider) {
@@ -135,8 +163,7 @@ public class MintgramRichPresence {
         wrapper.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(6), AndroidUtilities.dp(16), AndroidUtilities.dp(6));
 
         LinearLayout card = new LinearLayout(context);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
@@ -144,24 +171,62 @@ public class MintgramRichPresence {
         GradientDrawable cardBg = new GradientDrawable();
         cardBg.setColor(bg);
         cardBg.setCornerRadius(AndroidUtilities.dp(18));
-        cardBg.setStroke(AndroidUtilities.dp(1), Theme.multAlpha(accent, 0.25f));
         card.setBackground(cardBg);
 
-        TextView iconView = new TextView(context);
-        iconView.setText(isMusicPlaying() ? "🎵" : "✨");
-        iconView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
-        iconView.setGravity(Gravity.CENTER);
-        GradientDrawable pillBg = new GradientDrawable();
-        pillBg.setShape(GradientDrawable.OVAL);
-        pillBg.setColor(Theme.multAlpha(accent, 0.16f));
-        iconView.setBackground(pillBg);
-        card.addView(iconView, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+        LinearLayout topRow = new LinearLayout(context);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        boolean playingMusic = isMusicPlaying();
+        if (playingMusic) {
+            AudioInfo audioInfo = MediaController.getInstance().getAudioInfo();
+            Bitmap cover = audioInfo != null ? (audioInfo.getCover() != null ? audioInfo.getCover() : audioInfo.getSmallCover()) : null;
+            if (cover != null && !cover.isRecycled()) {
+                ImageView coverView = new ImageView(context);
+                coverView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                coverView.setImageBitmap(cover);
+                coverView.setClipToOutline(true);
+                coverView.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View view, android.graphics.Outline outline) {
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), AndroidUtilities.dp(12));
+                    }
+                });
+                topRow.addView(coverView, LayoutHelper.createLinear(48, 48, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+            } else {
+                TextView iconView = new TextView(context);
+                iconView.setText("🎵");
+                iconView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+                iconView.setGravity(Gravity.CENTER);
+                GradientDrawable pillBg = new GradientDrawable();
+                pillBg.setShape(GradientDrawable.RECTANGLE);
+                pillBg.setCornerRadius(AndroidUtilities.dp(12));
+                pillBg.setColor(Theme.multAlpha(accent, 0.14f));
+                iconView.setBackground(pillBg);
+                topRow.addView(iconView, LayoutHelper.createLinear(48, 48, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+            }
+        } else {
+            TextView iconView = new TextView(context);
+            String customIcon = TextUtils.isEmpty(MintgramConfig.richPresenceIcon) ? "⚡" : MintgramConfig.richPresenceIcon;
+            iconView.setText(customIcon);
+            iconView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+            iconView.setGravity(Gravity.CENTER);
+            GradientDrawable pillBg = new GradientDrawable();
+            pillBg.setShape(GradientDrawable.OVAL);
+            pillBg.setColor(Theme.multAlpha(accent, 0.14f));
+            iconView.setBackground(pillBg);
+            topRow.addView(iconView, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+        }
 
         LinearLayout textCol = new LinearLayout(context);
         textCol.setOrientation(LinearLayout.VERTICAL);
 
         TextView titleView = new TextView(context);
-        titleView.setText(getDisplayTitle());
+        if (playingMusic) {
+            titleView.setText(getSongTitle());
+        } else {
+            titleView.setText(!TextUtils.isEmpty(MintgramConfig.richPresenceCustomText) ? MintgramConfig.richPresenceCustomText : "В Mintgram");
+        }
         titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
         titleView.setTypeface(AndroidUtilities.bold());
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
@@ -177,7 +242,93 @@ public class MintgramRichPresence {
         subView.setEllipsize(TextUtils.TruncateAt.END);
         textCol.addView(subView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
-        card.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+        topRow.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+
+        if (playingMusic) {
+            String trackKey = "rate_" + (getSongTitle() + "_" + getSongArtist()).hashCode();
+            SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+
+            TextView likeBtn = new TextView(context);
+            TextView dislikeBtn = new TextView(context);
+            likeBtn.setText("👍");
+            dislikeBtn.setText("👎");
+            likeBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            dislikeBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            likeBtn.setGravity(Gravity.CENTER);
+            dislikeBtn.setGravity(Gravity.CENTER);
+
+            Runnable refreshRate = () -> {
+                int r = prefs.getInt(trackKey, 0);
+                GradientDrawable lBg = new GradientDrawable();
+                lBg.setShape(GradientDrawable.OVAL);
+                lBg.setColor(r == 1 ? Theme.multAlpha(accent, 0.24f) : Theme.multAlpha(accent, 0.08f));
+                likeBtn.setBackground(lBg);
+                likeBtn.setAlpha(r == -1 ? 0.45f : 1f);
+
+                GradientDrawable dBg = new GradientDrawable();
+                dBg.setShape(GradientDrawable.OVAL);
+                dBg.setColor(r == -1 ? Theme.multAlpha(0xFFE53935, 0.24f) : Theme.multAlpha(accent, 0.08f));
+                dislikeBtn.setBackground(dBg);
+                dislikeBtn.setAlpha(r == 1 ? 0.45f : 1f);
+            };
+            refreshRate.run();
+
+            likeBtn.setOnClickListener(v -> {
+                AndroidUtilities.vibrateClick(v);
+                int cur = prefs.getInt(trackKey, 0);
+                prefs.edit().putInt(trackKey, cur == 1 ? 0 : 1).apply();
+                refreshRate.run();
+            });
+            dislikeBtn.setOnClickListener(v -> {
+                AndroidUtilities.vibrateClick(v);
+                int cur = prefs.getInt(trackKey, 0);
+                prefs.edit().putInt(trackKey, cur == -1 ? 0 : -1).apply();
+                refreshRate.run();
+            });
+
+            topRow.addView(likeBtn, LayoutHelper.createLinear(34, 34, Gravity.CENTER_VERTICAL, 6, 0, 4, 0));
+            topRow.addView(dislikeBtn, LayoutHelper.createLinear(34, 34, Gravity.CENTER_VERTICAL, 0, 0, 0, 0));
+        }
+
+        card.addView(topRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        if (playingMusic) {
+            FrameLayout barTrack = new FrameLayout(context);
+            GradientDrawable trackBg = new GradientDrawable();
+            trackBg.setColor(Theme.multAlpha(accent, 0.18f));
+            trackBg.setCornerRadius(AndroidUtilities.dp(2));
+            barTrack.setBackground(trackBg);
+
+            View barFill = new View(context);
+            GradientDrawable fillBg = new GradientDrawable();
+            fillBg.setColor(accent);
+            fillBg.setCornerRadius(AndroidUtilities.dp(2));
+            barFill.setBackground(fillBg);
+            barTrack.addView(barFill, LayoutHelper.createFrame(0, LayoutHelper.MATCH_PARENT));
+
+            card.addView(barTrack, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 4, 0, 10, 0, 0));
+
+            Runnable updater = new Runnable() {
+                @Override
+                public void run() {
+                    if (!barTrack.isAttachedToWindow()) {
+                        return;
+                    }
+                    MessageObject m = MediaController.getInstance().getPlayingMessageObject();
+                    float p = m != null ? m.audioProgress : 0f;
+                    int tw = barTrack.getWidth();
+                    if (tw > 0) {
+                        barFill.getLayoutParams().width = Math.max(AndroidUtilities.dp(4), Math.round(tw * Math.max(0f, Math.min(1f, p))));
+                        barFill.requestLayout();
+                    }
+                    if (isMusicPlaying()) {
+                        barTrack.postDelayed(this, 400);
+                    }
+                }
+            };
+            barTrack.post(updater);
+        }
+
         wrapper.addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         return wrapper;
     }

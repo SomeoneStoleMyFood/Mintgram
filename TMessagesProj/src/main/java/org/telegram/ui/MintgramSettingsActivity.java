@@ -78,6 +78,8 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int richPresenceMusicRow;
     private int richPresenceSyncBioRow;
     private int richPresenceCustomRow;
+    private int richPresenceDescRow;
+    private int richPresenceIconRow;
     private int richPresenceDividerRow;
 
     private int atmosphereHeaderRow;
@@ -142,6 +144,8 @@ public class MintgramSettingsActivity extends BaseFragment {
         richPresenceMusicRow = rowCount++;
         richPresenceSyncBioRow = rowCount++;
         richPresenceCustomRow = rowCount++;
+        richPresenceDescRow = rowCount++;
+        richPresenceIconRow = rowCount++;
         richPresenceDividerRow = rowCount++;
 
         atmosphereHeaderRow = rowCount++;
@@ -266,6 +270,42 @@ public class MintgramSettingsActivity extends BaseFragment {
                         .setPositiveButton("Сохранить", (d, w) -> {
                             MintgramConfig.setString("richPresenceCustomText", edit.getText().toString().trim());
                             listAdapter.notifyItemChanged(richPresenceCustomRow);
+                        })
+                        .setNegativeButton("Отмена", null)
+                        .show();
+            } else if (position == richPresenceDescRow) {
+                android.widget.EditText edit = new android.widget.EditText(context);
+                edit.setText(MintgramConfig.richPresenceDescription);
+                edit.setHint("Например: На связи");
+                edit.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                int pad = AndroidUtilities.dp(20);
+                android.widget.LinearLayout wrap = new android.widget.LinearLayout(context);
+                wrap.setPadding(pad, AndroidUtilities.dp(8), pad, 0);
+                wrap.addView(edit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                new AlertDialog.Builder(context)
+                        .setTitle("Описание (Description)")
+                        .setView(wrap)
+                        .setPositiveButton("Сохранить", (d, w) -> {
+                            MintgramConfig.setString("richPresenceDescription", edit.getText().toString().trim());
+                            listAdapter.notifyItemChanged(richPresenceDescRow);
+                        })
+                        .setNegativeButton("Отмена", null)
+                        .show();
+            } else if (position == richPresenceIconRow) {
+                android.widget.EditText edit = new android.widget.EditText(context);
+                edit.setText(MintgramConfig.richPresenceIcon);
+                edit.setHint("Например: ⚡ или 🎮");
+                edit.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                int pad = AndroidUtilities.dp(20);
+                android.widget.LinearLayout wrap = new android.widget.LinearLayout(context);
+                wrap.setPadding(pad, AndroidUtilities.dp(8), pad, 0);
+                wrap.addView(edit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                new AlertDialog.Builder(context)
+                        .setTitle("Иконка Rich Presence")
+                        .setView(wrap)
+                        .setPositiveButton("Сохранить", (d, w) -> {
+                            MintgramConfig.setString("richPresenceIcon", edit.getText().toString().trim());
+                            listAdapter.notifyItemChanged(richPresenceIconRow);
                         })
                         .setNegativeButton("Отмена", null)
                         .show();
@@ -407,7 +447,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 return 0;
             } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow || position == richPresenceDividerRow || position == atmosphereDividerRow) {
                 return 3;
-            } else if (position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == importPluginRow) {
+            } else if (position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == importPluginRow) {
                 return 2;
             }
             return 1;
@@ -482,8 +522,14 @@ public class MintgramSettingsActivity extends BaseFragment {
                 } else if (position == checkUpdatesRow) {
                     cell.setTextAndValueAndIcon("Проверить обновления (GitHub)", org.telegram.messenger.MintgramUpdater.CURRENT_TAG, R.drawable.msg_download, false);
                 } else if (position == richPresenceCustomRow) {
-                    String val = android.text.TextUtils.isEmpty(MintgramConfig.richPresenceCustomText) ? "Не задан" : MintgramConfig.richPresenceCustomText;
-                    cell.setTextAndValueAndIcon("Кастомный статус", val, R.drawable.msg_edit, false);
+                    String val = android.text.TextUtils.isEmpty(MintgramConfig.richPresenceCustomText) ? "В Mintgram" : MintgramConfig.richPresenceCustomText;
+                    cell.setTextAndValueAndIcon("Кастомный статус", val, R.drawable.msg_edit, true);
+                } else if (position == richPresenceDescRow) {
+                    String val = android.text.TextUtils.isEmpty(MintgramConfig.richPresenceDescription) ? "На связи" : MintgramConfig.richPresenceDescription;
+                    cell.setTextAndValueAndIcon("Описание (Description)", val, R.drawable.msg_info, true);
+                } else if (position == richPresenceIconRow) {
+                    String val = android.text.TextUtils.isEmpty(MintgramConfig.richPresenceIcon) ? "⚡" : MintgramConfig.richPresenceIcon;
+                    cell.setTextAndValueAndIcon("Иконка статуса", val, R.drawable.msg_emoji_smile, false);
                 } else if (position == atmosphereEffectRow) {
                     cell.setTextAndValueAndIcon("Частицы и эффекты", org.telegram.messenger.MintgramAtmosphere.getEffectName(org.telegram.messenger.MintgramAtmosphere.getEffect()), R.drawable.msg_theme, true);
                 } else if (position == atmosphereLightingRow) {

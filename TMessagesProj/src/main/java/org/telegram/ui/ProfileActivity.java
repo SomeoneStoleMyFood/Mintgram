@@ -11201,6 +11201,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         channelDividerRow = rowCount++;
                     }
                 }
+                if (userId == getUserConfig().getClientUserId() && org.telegram.messenger.MintgramConfig.richPresenceEnabled) {
+                    richPresenceRow = rowCount++;
+                }
                 infoStartRow = rowCount;
                 if (!isBot && (hasPhone || !hasInfo)) {
                     phoneRow = rowCount++;
@@ -11233,9 +11236,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 infoEndRow = rowCount - 1;
                 infoSectionRow = rowCount++;
-                if (userId == getUserConfig().getClientUserId() && org.telegram.messenger.MintgramConfig.richPresenceEnabled) {
-                    richPresenceRow = rowCount++;
-                }
 
                 if (user != null && user.linked_community_id != 0) {
                     linkedCommunityRow = rowCount++;
