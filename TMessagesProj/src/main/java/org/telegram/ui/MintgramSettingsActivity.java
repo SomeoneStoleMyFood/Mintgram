@@ -570,13 +570,10 @@ public class MintgramSettingsActivity extends BaseFragment {
                 fullDialog.show();
             } else if (position >= pluginsStartRow && position < pluginsEndRow) {
                 MintgramPlugins.PluginInfo info = plugins.get(position - pluginsStartRow);
-                if (info.hasSettings()) {
-                    MintgramPlugins.showPluginSettingsSheet(getParentActivity(), info, getResourceProvider(), () -> listAdapter.notifyItemChanged(position));
-                } else {
-                    info.enabled = !info.enabled;
-                    MintgramPlugins.setPluginEnabled(info.id, info.enabled);
-                    ((TextCheckCell) view).setChecked(info.enabled);
-                }
+                MintgramPlugins.showPluginSettingsSheet(getParentActivity(), info, getResourceProvider(), () -> {
+                    updateRows();
+                    listAdapter.notifyDataSetChanged();
+                });
             }
         });
 

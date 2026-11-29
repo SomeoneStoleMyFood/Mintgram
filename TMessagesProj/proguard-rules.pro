@@ -109,3 +109,5 @@
 -keep class org.telegram.messenger.R$* { *; }
 -keep class org.telegram.ui.LaunchActivity { *; }
 -keep class org.telegram.ui.Components.BulletinFactory { *; }
+-keepclassmembers class org.telegram.ui.** { *; }
+-keepclassmembers class org.telegram.messenger.** { *; }

@@ -33,12 +33,38 @@ import java.util.regex.Pattern;
 public class MintgramPlugins {
 
     public static class PluginSetting {
+        public int index = -1;
         public String type;
         public String key;
         public String text;
         public String subtext;
         public String defaultValue;
+        public boolean red;
         public List<String> items = new ArrayList<>();
+    }
+
+    public static final String[] PERMISSION_KEYS = {"hooks", "messages", "network", "storage"};
+    public static final String[] PERMISSION_NAMES = {
+            "Модификация интерфейса (хуки)",
+            "Чтение и изменение сообщений",
+            "Доступ в сеть (интернет)",
+            "Доступ к хранилищу и файлам"
+    };
+
+    public static boolean hasPermission(String pluginId, String perm) {
+        if (ApplicationLoader.applicationContext == null || TextUtils.isEmpty(pluginId) || TextUtils.isEmpty(perm)) {
+            return true;
+        }
+        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getBoolean("perm_" + pluginId + "_" + perm, true);
+    }
+
+    public static void setPermission(String pluginId, String perm, boolean allowed) {
+        if (ApplicationLoader.applicationContext == null || TextUtils.isEmpty(pluginId) || TextUtils.isEmpty(perm)) {
+            return;
+        }
+        ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean("perm_" + pluginId + "_" + perm, allowed).apply();
     }
 
     public static class PluginInfo {
@@ -391,33 +417,42 @@ public class MintgramPlugins {
         });
         container.addView(enabledCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        if (info.settings.isEmpty() && Python.isStarted()) {
+        if (Python.isStarted()) {
             try {
                 String json = Python.getInstance().getModule("plugin_loader").callAttr("get_plugin_settings_json", info.id).toString();
                 org.json.JSONArray arr = new org.json.JSONArray(json);
-                for (int j = 0; j < arr.length(); j++) {
-                    org.json.JSONObject obj = arr.getJSONObject(j);
-                    PluginSetting s = new PluginSetting();
-                    s.type = obj.optString("type");
-                    s.key = obj.optString("key");
-                    s.text = obj.optString("text");
-                    s.subtext = obj.optString("subtext");
-                    s.defaultValue = obj.optString("default");
-                    org.json.JSONArray itemsArr = obj.optJSONArray("items");
-                    if (itemsArr != null) {
-                        for (int k = 0; k < itemsArr.length(); k++) {
-                            s.items.add(itemsArr.optString(k));
+                if (arr.length() > 0) {
+                    List<PluginSetting> live = new ArrayList<>();
+                    for (int j = 0; j < arr.length(); j++) {
+                        org.json.JSONObject obj = arr.getJSONObject(j);
+                        PluginSetting s = new PluginSetting();
+                        s.index = obj.optInt("index", j);
+                        s.type = obj.optString("type");
+                        s.key = obj.optString("key");
+                        s.text = obj.optString("text");
+                        s.subtext = obj.optString("subtext");
+                        s.defaultValue = obj.optString("default");
+                        s.red = obj.optBoolean("red", false);
+                        org.json.JSONArray itemsArr = obj.optJSONArray("items");
+                        if (itemsArr != null) {
+                            for (int k = 0; k < itemsArr.length(); k++) {
+                                s.items.add(itemsArr.optString(k));
+                            }
+                        }
+                        if (!TextUtils.isEmpty(s.text) || !TextUtils.isEmpty(s.key) || "divider".equals(s.type)) {
+                            if (TextUtils.isEmpty(s.key)) s.key = s.text;
+                            if (TextUtils.isEmpty(s.text)) s.text = s.key;
+                            live.add(s);
                         }
                     }
-                    if (!TextUtils.isEmpty(s.text) || !TextUtils.isEmpty(s.key)) {
-                        if (TextUtils.isEmpty(s.key)) s.key = s.text;
-                        if (TextUtils.isEmpty(s.text)) s.text = s.key;
-                        info.settings.add(s);
+                    if (!live.isEmpty()) {
+                        info.settings = live;
                     }
                 }
             } catch (Throwable ignore) {
             }
         }
+        BottomSheet sheet = builder.create();
         for (int i = 0; i < info.settings.size(); i++) {
             PluginSetting s = info.settings.get(i);
             boolean divider = i < info.settings.size() - 1;
@@ -425,6 +460,25 @@ public class MintgramPlugins {
                 HeaderCell h = new HeaderCell(activity, resourcesProvider);
                 h.setText(s.text);
                 container.addView(h, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            } else if ("divider".equals(s.type)) {
+                org.telegram.ui.Cells.ShadowSectionCell div = new org.telegram.ui.Cells.ShadowSectionCell(activity, resourcesProvider);
+                container.addView(div, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            } else if ("text".equals(s.type)) {
+                TextSettingsCell c = new TextSettingsCell(activity, resourcesProvider);
+                c.setText(s.text, divider);
+                if (s.red) {
+                    c.setTextColor(Theme.getColor(Theme.key_text_RedRegular, resourcesProvider));
+                }
+                final int settingIdx = s.index;
+                c.setOnClickListener(v -> {
+                    if (Python.isStarted() && settingIdx >= 0) {
+                        try {
+                            Python.getInstance().getModule("plugin_loader").callAttr("trigger_setting_click", info.id, settingIdx, v);
+                        } catch (Throwable ignore) {
+                        }
+                    }
+                });
+                container.addView(c, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
             } else if ("switch".equals(s.type)) {
                 boolean def = "true".equalsIgnoreCase(s.defaultValue);
                 boolean val = getPluginSettingBool(info.id, s.key, def);
@@ -434,10 +488,17 @@ public class MintgramPlugins {
                 } else {
                     c.setTextAndCheck(s.text, val, divider);
                 }
+                final int settingIdx = s.index;
                 c.setOnClickListener(v -> {
                     boolean next = !getPluginSettingBool(info.id, s.key, def);
                     setPluginSettingBool(info.id, s.key, next);
                     c.setChecked(next);
+                    if (Python.isStarted() && settingIdx >= 0) {
+                        try {
+                            Python.getInstance().getModule("plugin_loader").callAttr("trigger_setting_change", info.id, settingIdx, next);
+                        } catch (Throwable ignore) {
+                        }
+                    }
                 });
                 container.addView(c, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
             } else if ("input".equals(s.type)) {
@@ -490,10 +551,37 @@ public class MintgramPlugins {
             }
         }
 
+        HeaderCell permHeader = new HeaderCell(activity, resourcesProvider);
+        permHeader.setText("Разрешения (Безопасность)");
+        container.addView(permHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        for (int pi = 0; pi < PERMISSION_KEYS.length; pi++) {
+            final String pKey = PERMISSION_KEYS[pi];
+            TextCheckCell pc = new TextCheckCell(activity, resourcesProvider);
+            pc.setTextAndCheck(PERMISSION_NAMES[pi], hasPermission(info.id, pKey), pi < PERMISSION_KEYS.length - 1);
+            pc.setOnClickListener(v -> {
+                boolean next = !hasPermission(info.id, pKey);
+                setPermission(info.id, pKey, next);
+                pc.setChecked(next);
+                if (info.enabled) {
+                    loadSinglePlugin(info);
+                }
+            });
+            container.addView(pc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        TextSettingsCell deleteCell = new TextSettingsCell(activity, resourcesProvider);
+        deleteCell.setText("Удалить плагин", false);
+        deleteCell.setTextColor(Theme.getColor(Theme.key_text_RedRegular, resourcesProvider));
+        deleteCell.setOnClickListener(v -> {
+            sheet.dismiss();
+            deletePlugin(info);
+            if (onUpdate != null) onUpdate.run();
+        });
+        container.addView(deleteCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(container, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         builder.setCustomView(scroll);
-        BottomSheet sheet = builder.create();
         sheet.show();
     }
 
@@ -785,7 +873,24 @@ public class MintgramPlugins {
                 root.addView(codeScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 150, 0, 0, 0, 16));
             }
 
-            BottomSheet sheet = builder.setCustomView(root).create();
+            final boolean[] permStates = {true, true, true, true};
+            HeaderCell permHdr = new HeaderCell(activity, resourcesProvider);
+            permHdr.setText("Разрешения (Безопасность)");
+            root.addView(permHdr, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            for (int pi = 0; pi < PERMISSION_KEYS.length; pi++) {
+                final int idx = pi;
+                TextCheckCell pc = new TextCheckCell(activity, resourcesProvider);
+                pc.setTextAndCheck(PERMISSION_NAMES[pi], permStates[pi], pi < PERMISSION_KEYS.length - 1);
+                pc.setOnClickListener(v -> {
+                    permStates[idx] = !permStates[idx];
+                    pc.setChecked(permStates[idx]);
+                });
+                root.addView(pc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            }
+
+            ScrollView outerScroll = new ScrollView(activity);
+            outerScroll.addView(root, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            BottomSheet sheet = builder.setCustomView(outerScroll).create();
 
             android.widget.TextView installBtn = new android.widget.TextView(activity);
             installBtn.setText("Установить плагин");
@@ -802,6 +907,9 @@ public class MintgramPlugins {
                     int n;
                     while ((n = fis.read(buf)) != -1) {
                         bos.write(buf, 0, n);
+                    }
+                    for (int pi = 0; pi < PERMISSION_KEYS.length; pi++) {
+                        setPermission(info.id, PERMISSION_KEYS[pi], permStates[pi]);
                     }
                     if (importPlugin(finalTargetName, bos.toByteArray())) {
                         setPluginEnabled(info.id, true);
