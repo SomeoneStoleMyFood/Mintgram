@@ -49,6 +49,28 @@ public class MintgramConfig {
 
     private static final Set<Long> deletedMessageIds = ConcurrentHashMap.newKeySet();
     private static boolean loaded = false;
+    private static boolean forumPromptShownThisSession = false;
+
+    public static void showForumInviteIfNeeded(android.app.Activity activity) {
+        if (activity == null || forumPromptShownThisSession || ApplicationLoader.applicationContext == null) {
+            return;
+        }
+        SharedPreferences p = ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        if (p.getBoolean("forumInviteDismissed", false)) {
+            return;
+        }
+        forumPromptShownThisSession = true;
+        new org.telegram.ui.ActionBar.AlertDialog.Builder(activity)
+                .setTitle("Форум Mintgram")
+                .setMessage("Присоединяйтесь к нашему форуму @mintgramforum в Telegram — новости обновлений, плагины, паки иконок и общение с комьюнити.")
+                .setPositiveButton("Вступить", (d, w) -> {
+                    p.edit().putBoolean("forumInviteDismissed", true).apply();
+                    org.telegram.messenger.browser.Browser.openUrl(activity, "https://t.me/mintgramforum");
+                })
+                .setNeutralButton("Напомнить позже", null)
+                .setNegativeButton("Отказаться", (d, w) -> p.edit().putBoolean("forumInviteDismissed", true).apply())
+                .show();
+    }
 
     public static void ensureLoaded() {
         if (loaded) {
