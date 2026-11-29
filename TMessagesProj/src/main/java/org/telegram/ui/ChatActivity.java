@@ -8187,10 +8187,15 @@ public class ChatActivity extends BaseFragment implements
                         if (shown > 0) {
                             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mintgramCmdPopup.getLayoutParams();
                             lp.height = shown > 4 ? dp(220) : LayoutHelper.WRAP_CONTENT;
-                            int enterH = chatActivityEnterView.getMeasuredHeight() > 0 ? chatActivityEnterView.getMeasuredHeight() : dp(52);
-                            lp.bottomMargin = Math.max(dp(52), enterH);
                             mintgramCmdPopup.setLayoutParams(lp);
                             mintgramCmdPopup.setVisibility(View.VISIBLE);
+                            mintgramCmdPopup.bringToFront();
+                            mintgramCmdPopup.post(() -> {
+                                if (mintgramCmdPopup.getVisibility() == View.VISIBLE && chatInputBubbleContainer != null) {
+                                    float bubbleTop = chatInputBubbleContainer.getTop() + chatInputBubbleContainer.getTranslationY() + dp(7);
+                                    mintgramCmdPopup.setTranslationY(Math.max(0f, bubbleTop - mintgramCmdPopup.getHeight()));
+                                }
+                            });
                         } else {
                             mintgramCmdPopup.setVisibility(View.GONE);
                         }
@@ -8234,19 +8239,16 @@ public class ChatActivity extends BaseFragment implements
         contentView.addView(roundVideoRecordBackground, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         contentView.addView(chatInputViewsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         if (mintgramCmdPopup != null) {
-            chatInputBubbleContainer.addView(mintgramCmdPopup, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT, 7, 0, 7, 52));
-            chatActivityEnterView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-                if (mintgramCmdPopup.getVisibility() == View.VISIBLE) {
-                    int h = bottom - top;
-                    if (h > 0) {
-                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mintgramCmdPopup.getLayoutParams();
-                        int target = Math.max(dp(52), h);
-                        if (lp.bottomMargin != target) {
-                            lp.bottomMargin = target;
-                            mintgramCmdPopup.setLayoutParams(lp);
-                        }
+            chatInputViewsContainer.addView(mintgramCmdPopup, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 14, 0, 14, 0));
+            chatInputViewsContainer.getViewTreeObserver().addOnPreDrawListener(() -> {
+                if (mintgramCmdPopup.getVisibility() == View.VISIBLE && chatInputBubbleContainer != null) {
+                    float bubbleTop = chatInputBubbleContainer.getTop() + chatInputBubbleContainer.getTranslationY() + dp(7);
+                    float targetY = Math.max(0f, bubbleTop - mintgramCmdPopup.getHeight());
+                    if (Math.abs(mintgramCmdPopup.getTranslationY() - targetY) > 0.5f) {
+                        mintgramCmdPopup.setTranslationY(targetY);
                     }
                 }
+                return true;
             });
         }
 
