@@ -1402,9 +1402,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);
                 }
                 if (chatId == 0 && topicId == 0) {
-                    int mintBannerId = org.telegram.messenger.MintgramBanners.resolveBannerId(userInfo, userId == 0 || userId == getUserConfig().getClientUserId());
-                    if (mintBannerId > 0) {
-                        org.telegram.messenger.MintgramBanners.drawBanner(canvas, getMeasuredWidth(), y1, mintBannerId);
+                    android.graphics.Bitmap mintBannerBmp = org.telegram.messenger.MintgramBanners.resolveBannerBitmap(userInfo, userId == 0 || userId == getUserConfig().getClientUserId(), this);
+                    if (mintBannerBmp != null) {
+                        org.telegram.messenger.MintgramBanners.drawPhotoBanner(canvas, getMeasuredWidth(), y1, mintBannerBmp);
                     }
                 }
                 if (hasEmoji && !capturing) {

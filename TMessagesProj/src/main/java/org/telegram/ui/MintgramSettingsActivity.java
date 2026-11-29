@@ -122,6 +122,7 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int pluginsStartRow;
     private int pluginsEndRow;
 
+    private static final int REQUEST_PICK_BANNER = 7913;
     private List<MintgramPlugins.PluginInfo> plugins = new ArrayList<>();
 
     @Override
@@ -335,7 +336,12 @@ public class MintgramSettingsActivity extends BaseFragment {
             } else if (position == shareMintgramRow) {
                 org.telegram.messenger.MintgramFeatures.shareMintgram(getParentActivity());
             } else if (position == profileBannerRow) {
-                org.telegram.messenger.MintgramBanners.showBannerPicker(getParentActivity(), getResourceProvider(), this, () -> listAdapter.notifyItemChanged(profileBannerRow));
+                org.telegram.messenger.MintgramBanners.showBannerPicker(getParentActivity(), getResourceProvider(), this, () -> {
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.setType("image/*");
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    startActivityForResult(Intent.createChooser(intent, "Выберите фото-баннер"), REQUEST_PICK_BANNER);
+                }, () -> listAdapter.notifyItemChanged(profileBannerRow));
             } else if (position == customAppTitleRow) {
                 android.widget.EditText edit = new android.widget.EditText(context);
                 edit.setText(MintgramConfig.getAppTitle());
@@ -661,6 +667,10 @@ public class MintgramSettingsActivity extends BaseFragment {
 
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQUEST_PICK_BANNER && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+            org.telegram.messenger.MintgramBanners.uploadAndSetBanner(getParentActivity(), data.getData(), this, () -> listAdapter.notifyItemChanged(profileBannerRow));
+            return;
+        }
         if (requestCode == REQUEST_PICK_ICON_PACK && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
             try (InputStream is = getParentActivity().getContentResolver().openInputStream(uri)) {
@@ -844,8 +854,8 @@ public class MintgramSettingsActivity extends BaseFragment {
                 if (position == customAppTitleRow) {
                     cell.setTextAndValueAndIcon("Заголовок списка чатов", MintgramConfig.getAppTitle(), R.drawable.msg_edit, true);
                 } else if (position == profileBannerRow) {
-                    int bId = org.telegram.messenger.MintgramBanners.getMyBannerId();
-                    cell.setTextAndValueAndIcon("Баннер профиля (видят другие)", org.telegram.messenger.MintgramBanners.NAMES[bId], R.drawable.msg_theme, true);
+                    boolean hasBanner = !android.text.TextUtils.isEmpty(org.telegram.messenger.MintgramBanners.getMyLocalBannerPath()) || !android.text.TextUtils.isEmpty(org.telegram.messenger.MintgramBanners.getMyBannerUrl());
+                    cell.setTextAndValueAndIcon("Фото-баннер профиля", hasBanner ? "Выбрано" : "Не выбрано", R.drawable.msg_theme, true);
                 } else if (position == shareMintgramRow) {
                     cell.setTextAndIcon("Поделиться Mintgram", R.drawable.msg_share, true);
                 } else if (position == mintgramStatsRow) {
