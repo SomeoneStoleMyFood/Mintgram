@@ -87,7 +87,7 @@ public class MintgramPlugins {
         if (method == null || callback == null) {
             return null;
         }
-        return top.canyie.pine.xposed.XposedBridge.hookMethod(method, new de.robv.android.xposed.XC_MethodHook() {
+        return de.robv.android.xposed.XposedBridge.hookMethod(method, new de.robv.android.xposed.XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
                 callback.beforeHookedMethod(param);

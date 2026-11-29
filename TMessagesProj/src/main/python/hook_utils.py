@@ -1,7 +1,7 @@
 from java import jclass, dynamic_proxy
 
-XposedHelpers = jclass("top.canyie.pine.xposed.XposedHelpers")
-XposedBridge = jclass("top.canyie.pine.xposed.XposedBridge")
+XposedHelpers = jclass("de.robv.android.xposed.XposedHelpers")
+XposedBridge = jclass("de.robv.android.xposed.XposedBridge")
 MintgramPlugins = jclass("org.telegram.messenger.MintgramPlugins")
 ApplicationLoader = jclass("org.telegram.messenger.ApplicationLoader")
 
