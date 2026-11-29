@@ -2,9 +2,15 @@ package org.telegram.messenger;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -21,7 +27,7 @@ import java.net.URL;
 
 public class MintgramUpdater {
 
-    public static final String CURRENT_TAG = "v13.2.2-3";
+    public static final String CURRENT_TAG = "v13.2.2-2";
     private static final String RELEASES_API = "https://api.github.com/repos/SomeoneStoleMyFood/Mintgram/releases/latest";
     private static final String PREFS = "mintgram_updater";
     private static boolean checkedThisSession = false;
@@ -158,14 +164,15 @@ public class MintgramUpdater {
         AlertDialog.Builder builder = new AlertDialog.Builder(activity, resourcesProvider);
         builder.setTitle("Доступно обновление " + tagName);
         builder.setMessage(msg.toString().trim());
-        builder.setPositiveButton("Обновить", (d, w) -> downloadAndInstall(activity, resourcesProvider, tagName, apkUrl));
+        builder.setPositiveButton("Обновить", (d, w) -> downloadAndInstall(activity, resourcesProvider, tagName, apkUrl, apkSize));
         builder.setNegativeButton("Позже", null);
         builder.show();
     }
 
-    private static void downloadAndInstall(Activity activity, Theme.ResourcesProvider resourcesProvider, String tagName, String apkUrl) {
-        AlertDialog progressDialog = new AlertDialog(activity, AlertDialog.ALERT_TYPE_SPINNER, resourcesProvider);
-        progressDialog.setMessage("Загрузка " + tagName + "...");
+    private static void downloadAndInstall(Activity activity, Theme.ResourcesProvider resourcesProvider, String tagName, String apkUrl, long expectedSize) {
+        AlertDialog progressDialog = new AlertDialog(activity, AlertDialog.ALERT_TYPE_LOADING, resourcesProvider);
+        progressDialog.setTitle("Загрузка " + tagName);
+        progressDialog.setMessage("Подготовка...");
         progressDialog.setCanCancel(false);
         progressDialog.show();
 
@@ -182,36 +189,87 @@ public class MintgramUpdater {
                 }
 
                 URL url = new URL(apkUrl);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setInstanceFollowRedirects(true);
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(60000);
-                conn.setRequestProperty("User-Agent", "Mintgram");
+                for (int hops = 0; hops < 6; hops++) {
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(60000);
+                    conn.setRequestProperty("User-Agent", "Mintgram");
+                    int code = conn.getResponseCode();
+                    if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                        String loc = conn.getHeaderField("Location");
+                        conn.disconnect();
+                        if (TextUtils.isEmpty(loc)) {
+                            break;
+                        }
+                        url = new URL(url, loc);
+                        continue;
+                    }
+                    break;
+                }
 
-                int total = conn.getContentLength();
+                int respCode = conn.getResponseCode();
+                if (respCode != 200) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        progressDialog.dismiss();
+                        Toast.makeText(activity, "Ошибка загрузки (" + respCode + ")", Toast.LENGTH_SHORT).show();
+                    });
+                    return;
+                }
+
+                long contentLen = android.os.Build.VERSION.SDK_INT >= 24 ? conn.getContentLengthLong() : conn.getContentLength();
+                long total = contentLen > 0 ? contentLen : expectedSize;
                 byte[] buf = new byte[16384];
                 long downloaded = 0;
                 int lastPct = -1;
+                long lastUiUpdate = 0;
                 try (InputStream is = conn.getInputStream();
                      FileOutputStream fos = new FileOutputStream(outFile)) {
                     int n;
                     while ((n = is.read(buf)) != -1) {
                         fos.write(buf, 0, n);
                         downloaded += n;
+                        long now = System.currentTimeMillis();
                         if (total > 0) {
-                            int pct = (int) ((downloaded * 100L) / total);
-                            if (pct != lastPct) {
+                            int pct = (int) Math.min(100, (downloaded * 100L) / total);
+                            if (pct != lastPct || now - lastUiUpdate > 250) {
                                 lastPct = pct;
-                                int finalPct = pct;
-                                AndroidUtilities.runOnUIThread(() -> progressDialog.setMessage("Загрузка " + tagName + ": " + finalPct + "%"));
+                                lastUiUpdate = now;
+                                long remaining = Math.max(0, total - downloaded);
+                                long finalDownloaded = downloaded;
+                                AndroidUtilities.runOnUIThread(() -> {
+                                    progressDialog.setProgress(pct);
+                                    progressDialog.setMessage(pct + "% • Осталось " + AndroidUtilities.formatFileSize(remaining) + " (" + AndroidUtilities.formatFileSize(finalDownloaded) + " / " + AndroidUtilities.formatFileSize(total) + ")");
+                                });
                             }
+                        } else if (now - lastUiUpdate > 250) {
+                            lastUiUpdate = now;
+                            long finalDownloaded = downloaded;
+                            AndroidUtilities.runOnUIThread(() -> progressDialog.setMessage("Скачано: " + AndroidUtilities.formatFileSize(finalDownloaded)));
                         }
                     }
                 }
 
                 AndroidUtilities.runOnUIThread(() -> {
                     progressDialog.dismiss();
-                    AndroidUtilities.openForView(outFile, "Mintgram-" + tagName + ".apk", "application/vnd.android.package-archive", activity, resourcesProvider, false);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.getPackageManager().canRequestPackageInstalls()) {
+                        Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName()));
+                        activity.startActivity(permIntent);
+                        Toast.makeText(activity, "Разрешите установку из этого источника и повторите", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_VIEW);
+                        Uri apkUri = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+                                ? FileProvider.getUriForFile(activity, ApplicationLoader.getApplicationId() + ".provider", outFile)
+                                : Uri.fromFile(outFile);
+                        intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        activity.startActivity(intent);
+                    } catch (Throwable ex) {
+                        FileLog.e(ex);
+                        AndroidUtilities.openForView(outFile, "Mintgram-" + tagName + ".apk", "application/vnd.android.package-archive", activity, resourcesProvider, false);
+                    }
                 });
             } catch (Throwable e) {
                 FileLog.e(e);
