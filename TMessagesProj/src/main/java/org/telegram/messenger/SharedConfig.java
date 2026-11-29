@@ -642,7 +642,7 @@ public class SharedConfig {
             sortFilesByName = preferences.getBoolean("sortFilesByName", false);
             noSoundHintShowed = preferences.getBoolean("noSoundHintShowed", false);
             directShareHash = preferences.getString("directShareHash2", null);
-            useThreeLinesLayout = preferences.getBoolean("useThreeLinesLayout", false);
+            useThreeLinesLayout = false;
             archiveHidden = preferences.getBoolean("archiveHidden", false);
             distanceSystemType = preferences.getInt("distanceSystemType", 0);
             keepMedia = preferences.getInt("keep_media", CacheByChatsController.KEEP_MEDIA_ONE_MONTH);
@@ -1211,10 +1211,10 @@ public class SharedConfig {
     }
 
     public static void setUseThreeLinesLayout(boolean value) {
-        useThreeLinesLayout = value;
+        useThreeLinesLayout = false;
         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
         SharedPreferences.Editor editor = preferences.edit();
-        editor.putBoolean("useThreeLinesLayout", useThreeLinesLayout);
+        editor.putBoolean("useThreeLinesLayout", false);
         editor.apply();
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.dialogsNeedReload, true);
     }

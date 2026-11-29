@@ -367,10 +367,14 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
 
         backgroundPaddings = new Rect();
         if (progressStyle != ALERT_TYPE_SPINNER || blurredBackground) {
-            shadowDrawable = context.getResources().getDrawable(R.drawable.popup_fixed_alert4).mutate();
+            android.graphics.drawable.GradientDrawable m3DialogBg = new android.graphics.drawable.GradientDrawable();
+            m3DialogBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            m3DialogBg.setCornerRadius(dp(24));
+            m3DialogBg.setColor(0xffffffff);
+            shadowDrawable = m3DialogBg;
             blurOpacity = progressStyle == ALERT_TYPE_SPINNER ? 0.55f : (isDark ? 0.80f : 0.985f);
             shadowDrawable.setColorFilter(new PorterDuffColorFilter(backgroundColor, PorterDuff.Mode.MULTIPLY));
-            shadowDrawable.getPadding(backgroundPaddings);
+            backgroundPaddings.set(dp(16), dp(16), dp(16), dp(16));
         }
         withCancelDialog = progressViewStyle == ALERT_TYPE_SPINNER;
     }
@@ -1231,10 +1235,10 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 };
             }
             if (bottomView != null) {
-                buttonsLayout.setPadding(dp(16), 0, dp(16), dp(4));
+                buttonsLayout.setPadding(dp(20), 0, dp(20), dp(12));
                 buttonsLayout.setTranslationY(-dp(6));
             } else {
-                buttonsLayout.setPadding(dp(8), dp(8), dp(8), dp(8));
+                buttonsLayout.setPadding(dp(16), dp(8), dp(16), dp(12));
             }
             containerView.addView(buttonsLayout, LayoutHelper.createLinear(
                 LayoutHelper.MATCH_PARENT, buttonsInTwoRows ? 96 : 52));
@@ -1258,13 +1262,17 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 };
                 textView.setMinWidth(dp(64));
                 textView.setTag(Dialog.BUTTON_POSITIVE);
-                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-                ThemeBind.textColor(textView, dialogButtonColorKey, themedColors);
+                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+                textView.setTextColor(getThemedColor(Theme.key_featuredStickers_buttonText));
                 textView.setGravity(Gravity.CENTER);
                 textView.setTypeface(AndroidUtilities.bold());
                 textView.setText(positiveButtonText);
-                textView.setBackground(Theme.getRoundRectSelectorDrawable(dp(20), getThemedColor(dialogButtonColorKey)));
-                textView.setPadding(dp(12), 0, dp(12), 0);
+                textView.setBackground(Theme.createSimpleSelectorRoundRectDrawable(
+                        dp(20),
+                        getThemedColor(Theme.key_featuredStickers_addButton),
+                        getThemedColor(Theme.key_featuredStickers_addButtonPressed)
+                ));
+                textView.setPadding(dp(20), 0, dp(20), 0);
                 if (verticalButtons) {
                     buttonsLayout.addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 40, Gravity.FILL_HORIZONTAL));
                 } else {

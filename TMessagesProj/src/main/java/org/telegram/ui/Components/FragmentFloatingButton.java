@@ -197,8 +197,8 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
                 imageView.setColorFilter(iconColor, PorterDuff.Mode.SRC_IN);
             }
             progressView.setProgressColor(Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider));
-            final int color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-            final int pressedColor = Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider);
+            final int color = Theme.getColor(Theme.key_chats_actionBackground, resourcesProvider);
+            final int pressedColor = Theme.getColor(Theme.key_chats_actionPressedBackground, resourcesProvider);
             if (recolorBackground) {
                 if (color != themedBackgroundColor || pressedColor != themedBackgroundPressedColor) {
                     themedBackgroundColor = color;
@@ -210,7 +210,7 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             } else {
                 themedBackgroundColor = color;
                 themedBackgroundPressedColor = pressedColor;
-                setBackground(themedBackground = Theme.createSimpleSelectorCircleDrawable(dp(48), color, pressedColor));
+                setBackground(themedBackground = Theme.createSimpleSelectorRoundRectDrawable(dp(16), color, pressedColor));
             }
         }
     }

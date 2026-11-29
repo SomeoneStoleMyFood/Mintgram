@@ -92,15 +92,7 @@ public class ShadowSectionCell extends View {
     }
 
     private int getBackgroundResId() {
-        if (top && bottom) {
-            return R.drawable.greydivider;
-        } else if (top) {
-            return R.drawable.greydivider_bottom;
-        } else if (bottom) {
-            return R.drawable.greydivider_top;
-        } else {
-            return R.drawable.transparent;
-        }
+        return R.drawable.transparent;
     }
 
     @Override

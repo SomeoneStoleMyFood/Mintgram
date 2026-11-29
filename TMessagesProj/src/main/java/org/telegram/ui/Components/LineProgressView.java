@@ -11,6 +11,7 @@ package org.telegram.ui.Components;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.util.Log;
 import android.view.View;
@@ -35,6 +36,8 @@ public class LineProgressView extends View {
     private static Paint progressPaint;
 
     private RectF rect = new RectF();
+    private final Path wavyPath = new Path();
+    private float wavePhase = 0f;
 
     CellFlickerDrawable cellFlickerDrawable;
 
@@ -107,20 +110,44 @@ public class LineProgressView extends View {
     }
 
     public void onDraw(Canvas canvas) {
+        float cy = getHeight() / 2f;
+        float activeEnd = getWidth() * animatedProgressValue;
+        float stroke = Math.max(AndroidUtilities.dpf2(2.5f), getHeight() * 0.65f);
+
         if (backColor != 0 && animatedProgressValue != 1) {
+            progressPaint.setStyle(Paint.Style.FILL);
             progressPaint.setColor(backColor);
             progressPaint.setAlpha((int) (255 * animatedAlphaValue));
-            int start = (int) (getWidth() * animatedProgressValue);
-            rect.set(0, 0, getWidth(), getHeight());
-            canvas.drawRoundRect(rect, getHeight() / 2f, getHeight() / 2f, progressPaint);
+            float trackStart = Math.min(getWidth(), activeEnd + AndroidUtilities.dp(4));
+            rect.set(trackStart, 0, getWidth(), getHeight());
+            canvas.drawRoundRect(rect, cy, cy, progressPaint);
         }
 
-        progressPaint.setColor(progressColor);
-        progressPaint.setAlpha((int) (255 * animatedAlphaValue));
-        rect.set(0, 0, getWidth() * animatedProgressValue, getHeight());
-        canvas.drawRoundRect(rect, getHeight() / 2f, getHeight() / 2f, progressPaint);
+        if (activeEnd > 0) {
+            progressPaint.setStyle(Paint.Style.STROKE);
+            progressPaint.setStrokeWidth(stroke);
+            progressPaint.setColor(progressColor);
+            progressPaint.setAlpha((int) (255 * animatedAlphaValue));
+            float amp = Math.min(AndroidUtilities.dpf2(2f), Math.max(AndroidUtilities.dpf2(0.8f), getHeight() * 0.35f));
+            float wavelength = AndroidUtilities.dp(18);
+            wavyPath.rewind();
+            int steps = Math.max(8, (int) (activeEnd / AndroidUtilities.dp(2)));
+            for (int i = 0; i <= steps; i++) {
+                float x = activeEnd * i / steps;
+                float y = cy + amp * (float) Math.sin((x / wavelength) * Math.PI * 2.0 + wavePhase);
+                if (i == 0) {
+                    wavyPath.moveTo(x, y);
+                } else {
+                    wavyPath.lineTo(x, y);
+                }
+            }
+            canvas.drawPath(wavyPath, progressPaint);
+            progressPaint.setStyle(Paint.Style.FILL);
+        }
 
         if (animatedAlphaValue > 0) {
+            wavePhase -= 0.22f;
+            rect.set(0, 0, activeEnd, getHeight());
             if (cellFlickerDrawable == null) {
                 cellFlickerDrawable = new CellFlickerDrawable(160, 0);
                 cellFlickerDrawable.drawFrame = false;
@@ -128,7 +155,7 @@ public class LineProgressView extends View {
                 cellFlickerDrawable.repeatProgress = 1.2f;
             }
             cellFlickerDrawable.setParentWidth(getMeasuredWidth());
-            cellFlickerDrawable.draw(canvas, rect, getHeight() / 2f, null);
+            cellFlickerDrawable.draw(canvas, rect, cy, null);
             invalidate();
         }
 

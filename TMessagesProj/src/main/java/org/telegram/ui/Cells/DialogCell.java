@@ -692,6 +692,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private boolean isSelected;
 
     private RectF rect = new RectF();
+    private final Path m3CardPath = new Path();
+    private final float[] m3CardRadii = new float[8];
     private DialogsAdapter.DialogsPreloader preloader;
     private Path counterPath;
     private RectF counterPathRect;
@@ -1055,7 +1057,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         int height;
         if (isForumCell() && !isTransitionSupport && !collapsed) {
             height = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 86 : 91);
-            if (useSeparator) {
+            if (false && useSeparator) {
                 height += 1;
             }
             if (hasTags()) {
@@ -4079,14 +4081,36 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
         canvas.save();
         canvas.translate(0, -rightFragmentOffset * rightFragmentOpenedProgress);
+        float topR = dp(4);
+        float botR = dp(4);
+        if (getParent() instanceof androidx.recyclerview.widget.RecyclerView) {
+            androidx.recyclerview.widget.RecyclerView rv = (androidx.recyclerview.widget.RecyclerView) getParent();
+            int pos = rv.getChildAdapterPosition(this);
+            androidx.recyclerview.widget.RecyclerView.Adapter<?> ad = rv.getAdapter();
+            if (pos != androidx.recyclerview.widget.RecyclerView.NO_POSITION && ad != null) {
+                int myType = ad.getItemViewType(pos);
+                boolean isFirst = pos == 0 || ad.getItemViewType(pos - 1) != myType;
+                boolean isLast = pos == ad.getItemCount() - 1 || ad.getItemViewType(pos + 1) != myType;
+                if (isFirst) topR = dp(18);
+                if (isLast) botR = dp(18);
+            }
+        }
+        rect.set(dp(12), dp(1.5f), getMeasuredWidth() - dp(12), getMeasuredHeight() - dp(1.5f));
+        m3CardPath.rewind();
+        m3CardRadii[0] = m3CardRadii[1] = m3CardRadii[2] = m3CardRadii[3] = topR;
+        m3CardRadii[4] = m3CardRadii[5] = m3CardRadii[6] = m3CardRadii[7] = botR;
+        m3CardPath.addRoundRect(rect, m3CardRadii, Path.Direction.CW);
+        Theme.dialogs_pinnedPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+        Theme.dialogs_pinnedPaint.setAlpha((int) (255 * (1f - rightFragmentOpenedProgress)));
+        canvas.drawPath(m3CardPath, Theme.dialogs_pinnedPaint);
         if (currentDialogFolderId != 0 && (!SharedConfig.archiveHidden || archiveBackgroundProgress != 0)) {
             Theme.dialogs_pinnedPaint.setColor(AndroidUtilities.getOffsetColor(0, Theme.getColor(Theme.key_chats_pinnedOverlay, resourcesProvider), archiveBackgroundProgress, 1.0f));
             Theme.dialogs_pinnedPaint.setAlpha((int) (Theme.dialogs_pinnedPaint.getAlpha() * (1f - rightFragmentOpenedProgress)));
-            // canvas.drawRect(-xOffset, 0, getMeasuredWidth(), getMeasuredHeight() - translateY, Theme.dialogs_pinnedPaint);
+            canvas.drawPath(m3CardPath, Theme.dialogs_pinnedPaint);
         } else if (getIsPinned() || drawPinBackground) {
             Theme.dialogs_pinnedPaint.setColor(Theme.getColor(Theme.key_chats_pinnedOverlay, resourcesProvider));
             Theme.dialogs_pinnedPaint.setAlpha((int) (Theme.dialogs_pinnedPaint.getAlpha() * (1f - rightFragmentOpenedProgress)));
-            //canvas.drawRect(-xOffset, 0, getMeasuredWidth(), getMeasuredHeight() - translateY, Theme.dialogs_pinnedPaint);
+            canvas.drawPath(m3CardPath, Theme.dialogs_pinnedPaint);
         }
         canvas.restore();
 
@@ -4187,6 +4211,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 canvas.translate(nameLeft + nameLayoutTranslateX, nameTop);
                 SpoilerEffect.layoutDrawMaybe(nameLayout, canvas);
                 AnimatedEmojiSpan.drawAnimatedEmojis(canvas, nameLayout, animatedEmojiStackName, -.075f, null, 0, 0, 0, 1f, getAdaptiveEmojiColorFilter(0, nameLayout.getPaint().getColor()));
+                if (user != null) {
+                    float bw = nameLayout.getLineCount() > 0 ? nameLayout.getLineWidth(0) : 0;
+                    org.telegram.messenger.MintgramBadges.drawBadges(canvas, user, bw + dp(5), nameLayout.getHeight() / 2f, dp(16), dp(4), this);
+                }
                 canvas.restore();
                 if (nameLayoutEllipsizeByGradient && !nameLayoutFits) {
                     canvas.save();
@@ -4866,7 +4894,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             canvas.restore();
         }
 
-        if (useSeparator) {
+        if (false && useSeparator) {
             int left;
             if (fullSeparator || currentDialogFolderId != 0 && archiveHidden && !fullSeparator2 || fullSeparator2 && !archiveHidden) {
                 left = 0;

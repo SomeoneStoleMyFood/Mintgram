@@ -132,6 +132,7 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         private int backgroundColor = Color.WHITE;
         protected Drawable backgroundDrawable;
+        private final Path m3MenuClipPath = new Path();
 
         private boolean fitItems;
         private final Theme.ResourcesProvider resourcesProvider;
@@ -537,7 +538,10 @@ public class ActionBarPopupWindow extends PopupWindow {
                         AndroidUtilities.rectTmp2.top += bgPaddings.top;
                         AndroidUtilities.rectTmp2.right -= bgPaddings.right;
                         AndroidUtilities.rectTmp2.bottom -= bgPaddings.bottom;
-                        canvas.clipRect(AndroidUtilities.rectTmp2);
+                        m3MenuClipPath.rewind();
+                        AndroidUtilities.rectTmp.set(AndroidUtilities.rectTmp2);
+                        m3MenuClipPath.addRoundRect(AndroidUtilities.rectTmp, dp(16), dp(16), Path.Direction.CW);
+                        canvas.clipPath(m3MenuClipPath);
                     }
                     if (hasGap) {
                         canvas.save();

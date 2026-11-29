@@ -791,6 +791,19 @@ public class StarsController {
         Utilities.Callback2<Boolean, String> whenDone,
         TLRPC.InputPeer purposePeer
     ) {
+        BillingController.showCustomClientUnavailableSheet(activity);
+        if (whenDone != null) {
+            whenDone.run(false, null);
+        }
+        return;
+    }
+
+    private void buyUnused(
+        Activity activity,
+        TL_stars.TL_starsTopupOption option,
+        Utilities.Callback2<Boolean, String> whenDone,
+        TLRPC.InputPeer purposePeer
+    ) {
         if (activity == null) {
             return;
         }
@@ -928,6 +941,14 @@ public class StarsController {
     }
 
     public void buyGift(Activity activity, TL_stars.TL_starsGiftOption option, long user_id, Utilities.Callback2<Boolean, String> whenDone) {
+        BillingController.showCustomClientUnavailableSheet(activity);
+        if (whenDone != null) {
+            whenDone.run(false, null);
+        }
+        return;
+    }
+
+    private void buyGiftUnused(Activity activity, TL_stars.TL_starsGiftOption option, long user_id, Utilities.Callback2<Boolean, String> whenDone) {
         if (activity == null) {
             return;
         }

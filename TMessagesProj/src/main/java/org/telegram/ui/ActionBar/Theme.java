@@ -1560,6 +1560,12 @@ public class Theme {
                 return getString(R.string.ThemeDay);
             } else if ("Night".equals(name)) {
                 return getString(R.string.ThemeNight);
+            } else if (MaterialYouTheme.THEME_NAME_LIGHT.equals(name)) {
+                return "Material You";
+            } else if (MaterialYouTheme.THEME_NAME_DARK.equals(name)) {
+                return "Material You Dark";
+            } else if (MaterialYouTheme.THEME_NAME_AMOLED.equals(name)) {
+                return "AMOLED";
             }
             return info != null ? info.title : name;
         }
@@ -1676,9 +1682,9 @@ public class Theme {
             if (isDark != UNKNOWN) {
                 return isDark == DARK;
             }
-            if ("Dark Blue".equals(name) || "Night".equals(name)) {
+            if ("Dark Blue".equals(name) || "Night".equals(name) || MaterialYouTheme.THEME_NAME_DARK.equals(name) || MaterialYouTheme.THEME_NAME_AMOLED.equals(name)) {
                 isDark = DARK;
-            } else if ("Blue".equals(name) || "Arctic Blue".equals(name) || "Day".equals(name)) {
+            } else if ("Blue".equals(name) || "Arctic Blue".equals(name) || "Day".equals(name) || MaterialYouTheme.THEME_NAME_LIGHT.equals(name)) {
                 isDark = LIGHT;
             }
             if (isDark == UNKNOWN) {
@@ -4023,8 +4029,7 @@ public class Theme {
                 new int[]    {                            40,                            40,                            31,                            50,                            25,                            34,                            35,                            35,                            38,                            29,                            24,                            34,                            34,                            31,                            29,                            37,                            21,                            38 }
                 );
         sortAccents(themeInfo);
-        themes.add(themeInfo);
-        themesDict.put("Dark Blue", currentNightTheme = themeInfo);
+        themesDict.put("Dark Blue", themeInfo);
 
         themeInfo = new ThemeInfo();
         themeInfo.name = "Arctic Blue";
@@ -4047,7 +4052,6 @@ public class Theme {
                 new int[]    {                            50,                            50,                            58,                            47,                            46,                            50,                            49,                            46,                            51,                            50,                            49,                            34,                            54,                            50,                            40 }
                 );
         sortAccents(themeInfo);
-        themes.add(themeInfo);
         themesDict.put("Arctic Blue", themeInfo);
 
         themeInfo = new ThemeInfo();
@@ -4071,7 +4075,6 @@ public class Theme {
                 new int[]    {          0,          0,          0,          0,          0,          0,          0,          0,          0,          0,          0,          0,          0,          0 }
                 );
         sortAccents(themeInfo);
-        themes.add(themeInfo);
         themesDict.put("Day", themeInfo);
 
         themeInfo = new ThemeInfo();
@@ -4095,8 +4098,41 @@ public class Theme {
                 new int[]    {                            34,                            47,                            52,                            48,                            54,                            50,                            37,                            56,                            48,                            49,                            40,                            64,                            38,                            48 }
                 );
         sortAccents(themeInfo);
-        themes.add(themeInfo);
         themesDict.put("Night", themeInfo);
+
+        MaterialYouTheme.Palette myLight = MaterialYouTheme.getPalette(false);
+        themeInfo = new ThemeInfo();
+        themeInfo.name = MaterialYouTheme.THEME_NAME_LIGHT;
+        themeInfo.assetName = MaterialYouTheme.ASSET_LIGHT;
+        themeInfo.previewBackgroundColor = myLight.surfaceContainer;
+        themeInfo.previewInColor = myLight.surfaceContainerHigh;
+        themeInfo.previewOutColor = myLight.primaryContainer;
+        themeInfo.sortIndex = 0;
+        themes.add(themeInfo);
+        themesDict.put(MaterialYouTheme.THEME_NAME_LIGHT, themeInfo);
+        currentDayTheme = defaultTheme = themeInfo;
+
+        MaterialYouTheme.Palette myDark = MaterialYouTheme.getPalette(true);
+        themeInfo = new ThemeInfo();
+        themeInfo.name = MaterialYouTheme.THEME_NAME_DARK;
+        themeInfo.assetName = MaterialYouTheme.ASSET_DARK;
+        themeInfo.previewBackgroundColor = myDark.surfaceContainer;
+        themeInfo.previewInColor = myDark.surfaceContainerHigh;
+        themeInfo.previewOutColor = myDark.primaryContainer;
+        themeInfo.sortIndex = 0;
+        themes.add(themeInfo);
+        themesDict.put(MaterialYouTheme.THEME_NAME_DARK, themeInfo);
+        currentNightTheme = themeInfo;
+
+        themeInfo = new ThemeInfo();
+        themeInfo.name = MaterialYouTheme.THEME_NAME_AMOLED;
+        themeInfo.assetName = MaterialYouTheme.ASSET_AMOLED;
+        themeInfo.previewBackgroundColor = 0xFF000000;
+        themeInfo.previewInColor = 0xFF141414;
+        themeInfo.previewOutColor = myDark.primaryContainer;
+        themeInfo.sortIndex = 0;
+        themes.add(themeInfo);
+        themesDict.put(MaterialYouTheme.THEME_NAME_AMOLED, themeInfo);
 
         String themesString = themeConfig.getString("themes2", null);
 
@@ -4149,6 +4185,14 @@ public class Theme {
             final ThemeInfo themeDarkBlue = themesDict.get("Dark Blue");
 
             String theme = preferences.getString("theme", null);
+            if (!themeConfig.getBoolean("m3_default_migrated_v1", false)) {
+                themeConfig.edit().putBoolean("m3_default_migrated_v1", true).apply();
+                theme = MaterialYouTheme.THEME_NAME_LIGHT;
+                preferences.edit()
+                        .putString("theme", MaterialYouTheme.THEME_NAME_LIGHT)
+                        .putString("nighttheme", MaterialYouTheme.THEME_NAME_DARK)
+                        .apply();
+            }
             if ("Default".equals(theme)) {
                 applyingTheme = themesDict.get("Blue");
                 applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
@@ -7656,6 +7700,19 @@ public class Theme {
     }
 
     public static SparseIntArray getThemeFileValues(File file, String assetName, String[] wallpaperLink) {
+        if (MaterialYouTheme.ASSET_LIGHT.equals(assetName)) {
+            SparseIntArray colors = getThemeFileValues(null, "day.attheme", wallpaperLink);
+            MaterialYouTheme.applyColors(colors, false);
+            return colors;
+        } else if (MaterialYouTheme.ASSET_DARK.equals(assetName)) {
+            SparseIntArray colors = getThemeFileValues(null, "night.attheme", wallpaperLink);
+            MaterialYouTheme.applyColors(colors, true);
+            return colors;
+        } else if (MaterialYouTheme.ASSET_AMOLED.equals(assetName)) {
+            SparseIntArray colors = getThemeFileValues(null, "night.attheme", wallpaperLink);
+            MaterialYouTheme.applyColors(colors, true, true);
+            return colors;
+        }
         FileInputStream stream = null;
         SparseIntArray stringMap = new SparseIntArray();
         try {

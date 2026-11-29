@@ -51,6 +51,7 @@ public class PullForegroundDrawable {
     private final RectF rectF = new RectF();
     private final TextPaint tooltipTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final ArrowDrawable arrowDrawable = new ArrowDrawable();
+    private final M3LoadingIndicatorDrawable m3LoadingIndicator = new M3LoadingIndicatorDrawable();
     private int generalTopicDrawableColor;
     private Drawable generalTopicDrawable;
     private final Path circleClipPath = new Path();
@@ -334,26 +335,16 @@ public class PullForegroundDrawable {
             smallCircleY -= (cell.getMeasuredHeight() - AndroidUtilities.dp(41)) * outProgress;
         }
         if (outProgress == 0f || isTopic) {
-            paintWhite.setAlpha((int) (startPullProgress * 255 * (1f - outProgress)));
-            canvas.drawCircle(smallCircleX, smallCircleY, radius, paintWhite);
-
-            int ih = arrowDrawable.getIntrinsicHeight();
-            int iw = arrowDrawable.getIntrinsicWidth();
-
-            arrowDrawable.setBounds(smallCircleX - (iw >> 1), smallCircleY - (ih >> 1), smallCircleX + (iw >> 1), smallCircleY + (ih >> 1));
-
-            float rotateProgress = 1f - arrowRotateProgress;
-            if (rotateProgress < 0) {
-                rotateProgress = 0f;
+            int r = (int) Math.max(radius, AndroidUtilities.dp(16));
+            m3LoadingIndicator.updateColors();
+            m3LoadingIndicator.setDrawContainer(true);
+            m3LoadingIndicator.setBounds(smallCircleX - r, smallCircleY - r, smallCircleX + r, smallCircleY + r);
+            m3LoadingIndicator.setAlpha((int) (startPullProgress * 255 * (1f - outProgress)));
+            m3LoadingIndicator.setPullProgress(pullProgress);
+            m3LoadingIndicator.draw(canvas);
+            if (cell != null) {
+                cell.invalidate();
             }
-            rotateProgress = 1f - rotateProgress;
-            canvas.save();
-            canvas.rotate(180 * rotateProgress, smallCircleX, smallCircleY);
-            canvas.translate(0, AndroidUtilities.dpf2(1f) * 1f - rotateProgress);
-            arrowDrawable.setColor(animateToColorize ? paintBackgroundAccent.getColor() : Theme.getColor(backgroundColorKey));
-            arrowDrawable.setAlpha((int) (255 * (1f - outProgress)));
-            arrowDrawable.draw(canvas);
-            canvas.restore();
         }
 
         if (getPullProgress() > 0f) {

@@ -3660,7 +3660,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             Math.min(sectionsEdgeBottom(), bottom(to) + (hasBelow ? sectionRadius : 0) - bottomMargin)
         );
         if (AndroidUtilities.rectTmp.bottom < AndroidUtilities.rectTmp.top) return;
-        drawSectionBackgroundRect(canvas, AndroidUtilities.rectTmp, sectionRadius, sectionRadius, from.getAlpha());
+        float r = Math.max(sectionRadius, dp(16));
+        drawSectionBackgroundRect(canvas, AndroidUtilities.rectTmp, r, r, from.getAlpha());
     }
 
     private void drawSectionBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {

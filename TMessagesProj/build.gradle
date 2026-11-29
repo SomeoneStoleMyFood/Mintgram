@@ -152,6 +152,14 @@ android {
 
         multiDexEnabled true
 
+        def localProps = new Properties()
+        def localPropsFile = rootProject.file("local.properties")
+        if (localPropsFile.exists()) {
+            localPropsFile.withInputStream { localProps.load(it) }
+        }
+        buildConfigField "int", "APP_ID", localProps.getProperty("APP_ID", "4")
+        buildConfigField "String", "APP_HASH", "\"" + localProps.getProperty("APP_HASH", "014b35b6184100b085b0d0572f9b5103") + "\""
+
         externalNativeBuild {
             cmake {
                 version '3.22.1'

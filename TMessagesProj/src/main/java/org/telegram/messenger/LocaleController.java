@@ -1477,12 +1477,26 @@ public class LocaleController {
         return value;
     }
 
+    private static String replaceTelegramBrand(String value, int stringRes) {
+        if (value == null || stringRes == R.string.CustomClientPurchaseUnavailable) {
+            return value;
+        }
+        if (!value.contains("Telegram") && !value.contains("Телеграм") && !value.contains("телеграм") && !value.contains("TELEGRAM")) {
+            return value;
+        }
+        String out = value.replaceAll("(?<![a-zA-Z0-9_./@])Telegram(?![a-zA-Z0-9_.]*(?:\\.org|\\.me|\\.dog|\\.com|/))", "Mintgram");
+        out = out.replace("Телеграм", "Mintgram");
+        out = out.replace("телеграм", "Mintgram");
+        out = out.replaceAll("(?<![a-zA-Z0-9_./@])TELEGRAM(?![a-zA-Z0-9_./])", "MINTGRAM");
+        return out;
+    }
+
     public static String getServerString(String key) {
         String value = getInstance().localizationExternal.getByResName(key);
         if (value == null) {
             value = getInstance().getLocalizedString(key);
         }
-        return value;
+        return replaceTelegramBrand(value, 0);
     }
 
     public static String getString(@StringRes int res) {
@@ -4787,22 +4801,22 @@ public class LocaleController {
         if (BuildVars.USE_CLOUD_STRINGS) {
             value = localizationExternal.getByResNameOrResId(context, key, stringRes);
             if (value != null) {
-                return value;
+                return replaceTelegramBrand(value, stringRes);
             }
 
             value = localizationExternal.getByResName(fallback);
             if (value != null) {
-                return value;
+                return replaceTelegramBrand(value, stringRes);
             }
         }
 
         checkLocalizationInternal();
         value = localizationInternal.getByResNameOrResId(context, key, stringRes);
         if (value != null) {
-            return value;
+            return replaceTelegramBrand(value, stringRes);
         }
 
-        return localizationInternal.getByResName(fallback);
+        return replaceTelegramBrand(localizationInternal.getByResName(fallback), stringRes);
     }
 
 

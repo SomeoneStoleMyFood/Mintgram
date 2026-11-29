@@ -420,6 +420,28 @@ public class ConnectionsManager extends BaseController {
     }
 
     private void sendRequestInternal(TLObject object, RequestDelegate onComplete, RequestDelegateTimestamp onCompleteTimestamp, QuickAckDelegate onQuickAck, WriteToSocketDelegate onWriteToSocket, int flags, int datacenterId, int connectionType, boolean immediate, int requestToken) {
+        if (org.telegram.messenger.MintgramConfig.isGhostReadBlocked() && (
+                object instanceof TLRPC.TL_messages_readHistory
+                || object instanceof TLRPC.TL_messages_readMessageContents
+                || object instanceof TLRPC.TL_messages_readEncryptedHistory
+                || object instanceof TLRPC.TL_channels_readHistory
+                || object instanceof TLRPC.TL_channels_readMessageContents)) {
+            if (onComplete != null) {
+                onComplete.run(new TLRPC.TL_boolTrue(), null);
+            }
+            return;
+        }
+        if (org.telegram.messenger.MintgramConfig.isGhostTypingBlocked() && (
+                object instanceof TLRPC.TL_messages_setTyping
+                || object instanceof TLRPC.TL_messages_setEncryptedTyping)) {
+            return;
+        }
+        if (org.telegram.messenger.MintgramConfig.isGhostStoriesBlocked() && object instanceof org.telegram.tgnet.tl.TL_stories.TL_stories_readStories) {
+            return;
+        }
+        if (org.telegram.messenger.MintgramConfig.isGhostOnlineBlocked() && object instanceof org.telegram.tgnet.tl.TL_account.updateStatus) {
+            ((org.telegram.tgnet.tl.TL_account.updateStatus) object).offline = true;
+        }
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("send request " + object + " with token = " + requestToken);
         }

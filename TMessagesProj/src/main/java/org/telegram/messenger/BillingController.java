@@ -32,6 +32,9 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_update;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.BottomSheet;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.LoginActivity;
 import org.telegram.ui.PremiumPreviewFragment;
@@ -211,7 +214,61 @@ public class BillingController implements PurchasesUpdatedListener, BillingClien
         launchBillingFlow(activity, accountInstance, paymentPurpose, productDetails, null, false);
     }
 
+    public static void showCustomClientUnavailableSheet(Context context) {
+        if (context == null) {
+            BaseFragment lastFragment = LaunchActivity.getLastFragment();
+            if (lastFragment != null) {
+                context = lastFragment.getContext();
+            }
+        }
+        if (context == null) {
+            return;
+        }
+        final Context finalContext = context;
+        AndroidUtilities.runOnUIThread(() -> {
+            BottomSheet.Builder builder = new BottomSheet.Builder(finalContext);
+            android.widget.LinearLayout layout = new android.widget.LinearLayout(finalContext);
+            layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+            layout.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(12), AndroidUtilities.dp(24), AndroidUtilities.dp(20));
+
+            android.widget.TextView messageView = new android.widget.TextView(finalContext);
+            messageView.setText(LocaleController.getString(R.string.CustomClientPurchaseUnavailable));
+            messageView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+            messageView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
+            messageView.setLineSpacing(AndroidUtilities.dp(4), 1.0f);
+            messageView.setGravity(android.view.Gravity.CENTER);
+            layout.addView(messageView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 8, 0, 20));
+
+            android.widget.TextView buttonView = new android.widget.TextView(finalContext);
+            buttonView.setText(LocaleController.getString(R.string.OK));
+            buttonView.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
+            buttonView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15);
+            buttonView.setTypeface(AndroidUtilities.bold());
+            buttonView.setGravity(android.view.Gravity.CENTER);
+            buttonView.setBackground(Theme.createSimpleSelectorRoundRectDrawable(
+                    AndroidUtilities.dp(24),
+                    Theme.getColor(Theme.key_featuredStickers_addButton),
+                    Theme.getColor(Theme.key_featuredStickers_addButtonPressed)
+            ));
+            layout.addView(buttonView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+
+            builder.setCustomView(layout);
+            BottomSheet sheet = builder.create();
+            buttonView.setOnClickListener(v -> sheet.dismiss());
+            sheet.show();
+        });
+    }
+
     public void launchBillingFlow(Activity activity, AccountInstance accountInstance, TLRPC.InputStorePaymentPurpose paymentPurpose, List<BillingFlowParams.ProductDetailsParams> productDetails, BillingFlowParams.SubscriptionUpdateParams subscriptionUpdateParams, boolean checkedConsume) {
+        if (paymentPurpose instanceof TLRPC.TL_inputStorePaymentPremiumSubscription
+                || paymentPurpose instanceof TLRPC.TL_inputStorePaymentGiftPremium
+                || paymentPurpose instanceof TLRPC.TL_inputStorePaymentPremiumGiveaway
+                || paymentPurpose instanceof TLRPC.TL_inputStorePaymentStarsTopup
+                || paymentPurpose instanceof TLRPC.TL_inputStorePaymentStarsGift
+                || paymentPurpose instanceof TLRPC.TL_inputStorePaymentStarsGiveaway) {
+            showCustomClientUnavailableSheet(activity);
+            return;
+        }
         if (!isReady() || activity == null) {
             return;
         }

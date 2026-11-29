@@ -15668,6 +15668,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         } else {
             currentTimeString = timeString;
+            if (currentMessageObject != null && (org.telegram.messenger.MintgramConfig.isMessageDeleted(0, currentMessageObject.getId()) || org.telegram.messenger.MintgramConfig.isMessageDeleted(currentMessageObject.getDialogId(), currentMessageObject.getId()))) {
+                currentTimeString = TextUtils.concat("🗑 ", currentTimeString);
+            }
         }
         if (currentMessageObject.isStakedDice()) {
             currentTimeString = TextUtils.concat("💎", StarsIntroActivity.formatTON(currentMessageObject.getStakedDiceAmount()), "  ", currentTimeString);

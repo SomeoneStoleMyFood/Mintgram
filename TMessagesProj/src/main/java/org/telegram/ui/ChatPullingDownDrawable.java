@@ -54,6 +54,7 @@ public class ChatPullingDownDrawable implements NotificationCenter.NotificationC
     float circleRadius;
 
     Paint arrowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final org.telegram.ui.Components.M3LoadingIndicatorDrawable m3LoadingIndicator = new org.telegram.ui.Components.M3LoadingIndicatorDrawable();
     TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     TextPaint textPaint2 = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private Paint xRefPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -407,7 +408,16 @@ public class ChatPullingDownDrawable implements NotificationCenter.NotificationC
             if (swipeToReleaseProgress > 0f) {
                 arrowPaint.setAlpha((int) ((1f - swipeToReleaseProgress) * 255));
             }
-            drawArrow(canvas, cx, arrowCy, AndroidUtilities.dp(24) * progress);
+            int r = (int) Math.max(AndroidUtilities.dp(14), AndroidUtilities.dp(18) * progress);
+            m3LoadingIndicator.updateColors();
+            m3LoadingIndicator.setDrawContainer(true);
+            m3LoadingIndicator.setBounds((int) cx - r, (int) arrowCy - r, (int) cx + r, (int) arrowCy + r);
+            m3LoadingIndicator.setAlpha((int) ((1f - swipeToReleaseProgress) * 255));
+            m3LoadingIndicator.setPullProgress(progress);
+            m3LoadingIndicator.draw(canvas);
+            if (parent != null) {
+                parent.invalidate();
+            }
 
             if (emptyStub) {
                 float top = (-AndroidUtilities.dp(8) - AndroidUtilities.dp2(8) * progress - size) * (1f - swipeToReleaseProgress) + (-offset - AndroidUtilities.dp(2)) * swipeToReleaseProgress + bounceOffset;

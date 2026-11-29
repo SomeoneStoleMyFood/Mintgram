@@ -382,11 +382,11 @@ public class Switch extends View implements Theme.Colorable {
             return;
         }
 
-        int width = AndroidUtilities.dp(31);
-        int thumb = AndroidUtilities.dp(20);
+        int width = AndroidUtilities.dp(48);
+        int height = AndroidUtilities.dp(28);
         int x = (getMeasuredWidth() - width) / 2;
-        float y = (getMeasuredHeight() - AndroidUtilities.dpf2(14)) / 2;
-        int tx = x + AndroidUtilities.dp(7) + (int) (AndroidUtilities.dp(17) * progress);
+        float y = (getMeasuredHeight() - height) / 2f;
+        int tx = x + AndroidUtilities.dp(14) + (int) (AndroidUtilities.dp(20) * progress);
         int ty = getMeasuredHeight() / 2;
 
 
@@ -450,9 +450,19 @@ public class Switch extends View implements Theme.Colorable {
             paint.setColor(color);
             paint2.setColor(color);
 
-            rectF.set(x, y, x + width, y + AndroidUtilities.dpf2(14));
-            canvasToDraw.drawRoundRect(rectF, AndroidUtilities.dpf2(7), AndroidUtilities.dpf2(7), paint);
-            canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dpf2(10), paint);
+            rectF.set(x, y, x + width, y + height);
+            float trackRadius = height / 2f;
+            canvasToDraw.drawRoundRect(rectF, trackRadius, trackRadius, paint);
+            if (colorProgress < 1f) {
+                paint2.setStyle(Paint.Style.STROKE);
+                paint2.setStrokeWidth(AndroidUtilities.dpf2(2));
+                int outlineColor = processColor(Theme.getColor(thumbColorKey, resourcesProvider));
+                paint2.setColor(Color.argb((int) (255 * (1f - colorProgress)), Color.red(outlineColor), Color.green(outlineColor), Color.blue(outlineColor)));
+                float inset = AndroidUtilities.dpf2(1);
+                rectF.set(x + inset, y + inset, x + width - inset, y + height - inset);
+                canvasToDraw.drawRoundRect(rectF, trackRadius - inset, trackRadius - inset, paint2);
+                paint2.setStyle(Paint.Style.FILL);
+            }
 
             if (a == 0 && rippleDrawable != null) {
                 rippleDrawable.setBounds(tx - AndroidUtilities.dp(18), ty - AndroidUtilities.dp(18), tx + AndroidUtilities.dp(18), ty + AndroidUtilities.dp(18));
@@ -499,7 +509,20 @@ public class Switch extends View implements Theme.Colorable {
             alpha = (int) (a1 + (a2 - a1) * colorProgress);
             paint.setColor(((alpha & 0xff) << 24) | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (blue & 0xff));
 
-            canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dp(8), paint);
+            float thumbRadius = AndroidUtilities.dpf2(7f + 4f * colorProgress);
+            canvasToDraw.drawCircle(tx, ty, thumbRadius, paint);
+            if (a == 0 && iconDrawable == null && drawIconType == 0 && colorProgress > 0.25f) {
+                paint2.setStyle(Paint.Style.STROKE);
+                paint2.setStrokeWidth(AndroidUtilities.dpf2(1.8f));
+                paint2.setStrokeCap(Paint.Cap.ROUND);
+                paint2.setStrokeJoin(Paint.Join.ROUND);
+                int checkColor = processColor(Theme.getColor(trackCheckedColorKey, resourcesProvider));
+                paint2.setColor(Color.argb((int) (255 * Math.min(1f, (colorProgress - 0.25f) / 0.75f)), Color.red(checkColor), Color.green(checkColor), Color.blue(checkColor)));
+                float s = thumbRadius / AndroidUtilities.dpf2(11f);
+                canvasToDraw.drawLine(tx - AndroidUtilities.dpf2(4f) * s, ty + AndroidUtilities.dpf2(0.2f) * s, tx - AndroidUtilities.dpf2(1.2f) * s, ty + AndroidUtilities.dpf2(3f) * s, paint2);
+                canvasToDraw.drawLine(tx - AndroidUtilities.dpf2(1.2f) * s, ty + AndroidUtilities.dpf2(3f) * s, tx + AndroidUtilities.dpf2(4.2f) * s, ty - AndroidUtilities.dpf2(2.8f) * s, paint2);
+                paint2.setStyle(Paint.Style.FILL);
+            }
 
             if (a == 0) {
                 if (iconDrawable != null) {

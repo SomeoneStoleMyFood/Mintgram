@@ -227,6 +227,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     protected boolean allowNestedScroll = true;
 
     protected Drawable shadowDrawable;
+    private Paint m3DragHandlePaint;
 
     /**
      * NinePatchDrawable does not report the color filter it was given (getColorFilter() returns null), which made the
@@ -1353,11 +1354,15 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         touchSlop = vc.getScaledTouchSlop();
 
         Rect padding = new Rect();
-        shadowDrawable = new FilterTrackingDrawable(context.getResources().getDrawable(R.drawable.sheet_shadow_round).mutate());
+        android.graphics.drawable.GradientDrawable m3SheetBg = new android.graphics.drawable.GradientDrawable();
+        m3SheetBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        float r28 = AndroidUtilities.dp(24);
+        m3SheetBg.setCornerRadii(new float[]{r28, r28, r28, r28, 0, 0, 0, 0});
+        m3SheetBg.setColor(0xffffffff);
+        shadowDrawable = new FilterTrackingDrawable(m3SheetBg);
         shadowDrawable.setColorFilter(themedBackgroundFilter = new PorterDuffColorFilter(internalBackgroundColor = getThemedColor(Theme.key_dialogBackground), PorterDuff.Mode.MULTIPLY));
-        shadowDrawable.getPadding(padding);
-        backgroundPaddingLeft = padding.left;
-        backgroundPaddingTop = padding.top;
+        backgroundPaddingLeft = 0;
+        backgroundPaddingTop = 0;
 
         container = new ContainerView(getContext()) {
             @Override
@@ -1374,6 +1379,19 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             protected void dispatchDraw(Canvas canvas) {
                 super.dispatchDraw(canvas);
                 mainContainerDispatchDraw(canvas);
+                if (containerView != null && containerView.getVisibility() == View.VISIBLE && !isFullscreen) {
+                    float cx = containerView.getX() + containerView.getWidth() / 2f;
+                    float cy = containerView.getY() + backgroundPaddingTop + AndroidUtilities.dp(10);
+                    float hw = AndroidUtilities.dp(16);
+                    float hh = AndroidUtilities.dp(2);
+                    if (m3DragHandlePaint == null) {
+                        m3DragHandlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    }
+                    int handleColor = getThemedColor(Theme.key_dialogTextGray);
+                    m3DragHandlePaint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(handleColor, (int) (102 * containerView.getAlpha())));
+                    AndroidUtilities.rectTmp.set(cx - hw, cy - hh, cx + hw, cy + hh);
+                    canvas.drawRoundRect(AndroidUtilities.rectTmp, hh, hh, m3DragHandlePaint);
+                }
             }
 
             @Override

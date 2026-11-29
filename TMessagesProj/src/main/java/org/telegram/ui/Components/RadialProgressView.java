@@ -11,6 +11,7 @@ package org.telegram.ui.Components;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.view.View;
@@ -265,18 +266,47 @@ public class RadialProgressView extends View implements Theme.Colorable {
         }
     }
 
+    private final Path wavyPath = new Path();
+    private float wavePhase = 0f;
+
+    private void drawWavyArc(Canvas canvas, float cx, float cy, float radius, float startAngleDeg, float sweepAngleDeg) {
+        drawingCircleLenght = sweepAngleDeg;
+        if (radius <= AndroidUtilities.dp(8)) {
+            cicleRect.set(cx - radius, cy - radius, cx + radius, cy + radius);
+            canvas.drawArc(cicleRect, startAngleDeg, sweepAngleDeg, false, progressPaint);
+            return;
+        }
+        float amp = Math.min(AndroidUtilities.dpf2(1.8f), radius * 0.1f);
+        int waves = 8;
+        int steps = Math.max(12, (int) (Math.abs(sweepAngleDeg) / 4f));
+        wavyPath.rewind();
+        for (int i = 0; i <= steps; i++) {
+            float t = i / (float) steps;
+            double angleRad = Math.toRadians(startAngleDeg + sweepAngleDeg * t);
+            float r = radius + amp * (float) Math.sin(angleRad * waves + wavePhase);
+            float px = cx + r * (float) Math.cos(angleRad);
+            float py = cy + r * (float) Math.sin(angleRad);
+            if (i == 0) {
+                wavyPath.moveTo(px, py);
+            } else {
+                wavyPath.lineTo(px, py);
+            }
+        }
+        canvas.drawPath(wavyPath, progressPaint);
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
-        int x = (getMeasuredWidth() - size) / 2;
-        int y = (getMeasuredHeight() - size) / 2;
-        cicleRect.set(x, y, x + size, y + size);
-        canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
+        float cx = getMeasuredWidth() / 2f;
+        float cy = getMeasuredHeight() / 2f;
+        drawWavyArc(canvas, cx, cy, size / 2f, radOffset, currentCircleLength);
+        wavePhase += 0.14f;
         updateAnimation();
     }
 
     public void draw(Canvas canvas, float cx, float cy) {
-        cicleRect.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy +  size / 2f);
-        canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
+        drawWavyArc(canvas, cx, cy, size / 2f, radOffset, currentCircleLength);
+        wavePhase += 0.14f;
         updateAnimation();
     }
 

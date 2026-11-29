@@ -727,9 +727,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     continue;
                 }
             }
-            if (themeInfo.pathToFile != null) {
-                darkThemes.add(themeInfo);
-            } else {
+            if (themeInfo.pathToFile == null) {
                 defaultThemes.add(themeInfo);
             }
         }

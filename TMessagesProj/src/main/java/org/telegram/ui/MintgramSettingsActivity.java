@@ -1,0 +1,334 @@
+package org.telegram.ui;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.MintgramBadges;
+import org.telegram.messenger.MintgramConfig;
+import org.telegram.messenger.MintgramPlugins;
+import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.HeaderCell;
+import org.telegram.ui.Cells.ShadowSectionCell;
+import org.telegram.ui.Cells.TextCell;
+import org.telegram.ui.Cells.TextCheckCell;
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.RecyclerListView;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+public class MintgramSettingsActivity extends BaseFragment {
+
+    private static final int REQUEST_PICK_PLUGIN = 4912;
+
+    private RecyclerListView listView;
+    private ListAdapter listAdapter;
+
+    private int rowCount;
+    private int ghostHeaderRow;
+    private int ghostMasterRow;
+    private int ghostReadRow;
+    private int ghostTypingRow;
+    private int ghostOnlineRow;
+    private int ghostStoriesRow;
+    private int ghostDividerRow;
+
+    private int messagesHeaderRow;
+    private int saveDeletedRow;
+    private int messagesDividerRow;
+
+    private int customHeaderRow;
+    private int hidePhoneRow;
+    private int hideStoriesRow;
+    private int showSecondsRow;
+    private int squareAvatarsRow;
+    private int confirmStickersRow;
+    private int disableCameraRow;
+    private int customDividerRow;
+
+    private int badgesHeaderRow;
+    private int refreshBadgesRow;
+    private int badgesDividerRow;
+
+    private int pluginsHeaderRow;
+    private int importPluginRow;
+    private int pluginsStartRow;
+    private int pluginsEndRow;
+
+    private List<MintgramPlugins.PluginInfo> plugins = new ArrayList<>();
+
+    @Override
+    public boolean onFragmentCreate() {
+        MintgramConfig.ensureLoaded();
+        updateRows();
+        return super.onFragmentCreate();
+    }
+
+    private void updateRows() {
+        rowCount = 0;
+        plugins = MintgramPlugins.getPlugins();
+
+        ghostHeaderRow = rowCount++;
+        ghostMasterRow = rowCount++;
+        ghostReadRow = rowCount++;
+        ghostTypingRow = rowCount++;
+        ghostOnlineRow = rowCount++;
+        ghostStoriesRow = rowCount++;
+        ghostDividerRow = rowCount++;
+
+        messagesHeaderRow = rowCount++;
+        saveDeletedRow = rowCount++;
+        messagesDividerRow = rowCount++;
+
+        customHeaderRow = rowCount++;
+        hidePhoneRow = rowCount++;
+        hideStoriesRow = rowCount++;
+        showSecondsRow = rowCount++;
+        squareAvatarsRow = rowCount++;
+        confirmStickersRow = rowCount++;
+        disableCameraRow = rowCount++;
+        customDividerRow = rowCount++;
+
+        badgesHeaderRow = rowCount++;
+        refreshBadgesRow = rowCount++;
+        badgesDividerRow = rowCount++;
+
+        pluginsHeaderRow = rowCount++;
+        importPluginRow = rowCount++;
+        pluginsStartRow = rowCount;
+        rowCount += plugins.size();
+        pluginsEndRow = rowCount;
+    }
+
+    @Override
+    public View createView(Context context) {
+        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        actionBar.setTitle("Mintgram Settings");
+        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override
+            public void onItemClick(int id) {
+                if (id == -1) {
+                    finishFragment();
+                }
+            }
+        });
+
+        FrameLayout frameLayout = new FrameLayout(context);
+        frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        fragmentView = frameLayout;
+
+        listView = new RecyclerListView(context);
+        listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
+        listView.setSections();
+        listView.setAdapter(listAdapter = new ListAdapter(context));
+        frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        listView.setOnItemClickListener((view, position) -> {
+            if (position == ghostMasterRow) {
+                MintgramConfig.setBool("ghostMode", !MintgramConfig.ghostMode);
+                ((TextCheckCell) view).setChecked(MintgramConfig.ghostMode);
+            } else if (position == ghostReadRow) {
+                MintgramConfig.setBool("ghostDontReadMessages", !MintgramConfig.ghostDontReadMessages);
+                ((TextCheckCell) view).setChecked(MintgramConfig.ghostDontReadMessages);
+            } else if (position == ghostTypingRow) {
+                MintgramConfig.setBool("ghostDontSendTyping", !MintgramConfig.ghostDontSendTyping);
+                ((TextCheckCell) view).setChecked(MintgramConfig.ghostDontSendTyping);
+            } else if (position == ghostOnlineRow) {
+                MintgramConfig.setBool("ghostDontSendOnline", !MintgramConfig.ghostDontSendOnline);
+                ((TextCheckCell) view).setChecked(MintgramConfig.ghostDontSendOnline);
+            } else if (position == ghostStoriesRow) {
+                MintgramConfig.setBool("ghostDontReadStories", !MintgramConfig.ghostDontReadStories);
+                ((TextCheckCell) view).setChecked(MintgramConfig.ghostDontReadStories);
+            } else if (position == saveDeletedRow) {
+                MintgramConfig.setBool("saveDeletedMessages", !MintgramConfig.saveDeletedMessages);
+                ((TextCheckCell) view).setChecked(MintgramConfig.saveDeletedMessages);
+            } else if (position == hidePhoneRow) {
+                MintgramConfig.setBool("hidePhoneNumber", !MintgramConfig.hidePhoneNumber);
+                ((TextCheckCell) view).setChecked(MintgramConfig.hidePhoneNumber);
+            } else if (position == hideStoriesRow) {
+                MintgramConfig.setBool("hideStories", !MintgramConfig.hideStories);
+                ((TextCheckCell) view).setChecked(MintgramConfig.hideStories);
+            } else if (position == showSecondsRow) {
+                MintgramConfig.setBool("showSecondsInTime", !MintgramConfig.showSecondsInTime);
+                ((TextCheckCell) view).setChecked(MintgramConfig.showSecondsInTime);
+            } else if (position == squareAvatarsRow) {
+                MintgramConfig.setBool("squareAvatars", !MintgramConfig.squareAvatars);
+                ((TextCheckCell) view).setChecked(MintgramConfig.squareAvatars);
+            } else if (position == confirmStickersRow) {
+                MintgramConfig.setBool("confirmStickers", !MintgramConfig.confirmStickers);
+                ((TextCheckCell) view).setChecked(MintgramConfig.confirmStickers);
+            } else if (position == disableCameraRow) {
+                MintgramConfig.setBool("disableCameraButton", !MintgramConfig.disableCameraButton);
+                ((TextCheckCell) view).setChecked(MintgramConfig.disableCameraButton);
+            } else if (position == refreshBadgesRow) {
+                MintgramBadges.fetchAsync(() -> {
+                    listAdapter.notifyItemChanged(refreshBadgesRow);
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Бейджи обновлены: " + MintgramBadges.getBadgeCount()).show();
+                });
+            } else if (position == importPluginRow) {
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.setType("*/*");
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                startActivityForResult(Intent.createChooser(intent, "Выберите .plugin"), REQUEST_PICK_PLUGIN);
+            } else if (position >= pluginsStartRow && position < pluginsEndRow) {
+                MintgramPlugins.PluginInfo info = plugins.get(position - pluginsStartRow);
+                info.enabled = !info.enabled;
+                MintgramPlugins.setPluginEnabled(info.id, info.enabled);
+                ((TextCheckCell) view).setChecked(info.enabled);
+            }
+        });
+
+        listView.setOnItemLongClickListener((view, position) -> {
+            if (position >= pluginsStartRow && position < pluginsEndRow) {
+                MintgramPlugins.PluginInfo info = plugins.get(position - pluginsStartRow);
+                AlertDialog.Builder b = new AlertDialog.Builder(context);
+                b.setTitle(info.name + " v" + info.version);
+                b.setMessage("Author: " + info.author + "\n\n" + info.description);
+                b.setNegativeButton("Удалить", (d, w) -> {
+                    MintgramPlugins.deletePlugin(info);
+                    updateRows();
+                    listAdapter.notifyDataSetChanged();
+                });
+                b.setPositiveButton("OK", null);
+                showDialog(b.create());
+                return true;
+            }
+            return false;
+        });
+
+        return fragmentView;
+    }
+
+    @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQUEST_PICK_PLUGIN && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            try (InputStream is = getParentActivity().getContentResolver().openInputStream(uri)) {
+                if (is != null) {
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    byte[] buf = new byte[4096];
+                    int n;
+                    while ((n = is.read(buf)) != -1) {
+                        bos.write(buf, 0, n);
+                    }
+                    String name = uri.getLastPathSegment();
+                    if (name == null || !name.endsWith(".plugin")) {
+                        name = "imported_" + System.currentTimeMillis() + ".plugin";
+                    }
+                    if (MintgramPlugins.importPlugin(name, bos.toByteArray())) {
+                        updateRows();
+                        listAdapter.notifyDataSetChanged();
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Плагин импортирован").show();
+                    }
+                }
+            } catch (Throwable e) {
+                BulletinFactory.of(this).createErrorBulletin("Ошибка импорта плагина").show();
+            }
+        }
+    }
+
+    private class ListAdapter extends RecyclerListView.SelectionAdapter {
+        private final Context context;
+
+        ListAdapter(Context context) {
+            this.context = context;
+        }
+
+        @Override
+        public int getItemCount() {
+            return rowCount;
+        }
+
+        @Override
+        public boolean isEnabled(RecyclerView.ViewHolder holder) {
+            int type = holder.getItemViewType();
+            return type == 1 || type == 2;
+        }
+
+        @Override
+        public int getItemViewType(int position) {
+            if (position == ghostHeaderRow || position == messagesHeaderRow || position == customHeaderRow || position == badgesHeaderRow || position == pluginsHeaderRow) {
+                return 0;
+            } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow) {
+                return 3;
+            } else if (position == refreshBadgesRow || position == importPluginRow) {
+                return 2;
+            }
+            return 1;
+        }
+
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View view;
+            if (viewType == 0) {
+                view = new HeaderCell(context);
+                view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            } else if (viewType == 1) {
+                view = new TextCheckCell(context);
+                view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            } else if (viewType == 2) {
+                view = new TextCell(context);
+                view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            } else {
+                view = new ShadowSectionCell(context);
+            }
+            return new RecyclerListView.Holder(view);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+            int type = holder.getItemViewType();
+            if (type == 0) {
+                HeaderCell cell = (HeaderCell) holder.itemView;
+                if (position == ghostHeaderRow) cell.setText("Режим призрака");
+                else if (position == messagesHeaderRow) cell.setText("Сообщения");
+                else if (position == customHeaderRow) cell.setText("Кастомизация");
+                else if (position == badgesHeaderRow) cell.setText("Бейджи Mintgram");
+                else if (position == pluginsHeaderRow) cell.setText("Плагины (exteraGram .plugin)");
+            } else if (type == 1) {
+                TextCheckCell cell = (TextCheckCell) holder.itemView;
+                if (position == ghostMasterRow) cell.setTextAndCheck("Режим призрака", MintgramConfig.ghostMode, true);
+                else if (position == ghostReadRow) cell.setTextAndCheck("Не отправлять «прочитано»", MintgramConfig.ghostDontReadMessages, true);
+                else if (position == ghostTypingRow) cell.setTextAndCheck("Скрывать «печатает...»", MintgramConfig.ghostDontSendTyping, true);
+                else if (position == ghostOnlineRow) cell.setTextAndCheck("Всегда оффлайн", MintgramConfig.ghostDontSendOnline, true);
+                else if (position == ghostStoriesRow) cell.setTextAndCheck("Не отмечать просмотр историй", MintgramConfig.ghostDontReadStories, false);
+                else if (position == saveDeletedRow) cell.setTextAndCheck("Сохранять удалённые сообщения", MintgramConfig.saveDeletedMessages, false);
+                else if (position == hidePhoneRow) cell.setTextAndCheck("Скрыть номер телефона", MintgramConfig.hidePhoneNumber, true);
+                else if (position == hideStoriesRow) cell.setTextAndCheck("Скрыть истории", MintgramConfig.hideStories, true);
+                else if (position == showSecondsRow) cell.setTextAndCheck("Секунды во времени сообщений", MintgramConfig.showSecondsInTime, true);
+                else if (position == squareAvatarsRow) cell.setTextAndCheck("Квадратные аватары", MintgramConfig.squareAvatars, true);
+                else if (position == confirmStickersRow) cell.setTextAndCheck("Подтверждать отправку стикеров", MintgramConfig.confirmStickers, true);
+                else if (position == disableCameraRow) cell.setTextAndCheck("Скрыть кнопку камеры", MintgramConfig.disableCameraButton, false);
+                else if (position >= pluginsStartRow && position < pluginsEndRow) {
+                    MintgramPlugins.PluginInfo info = plugins.get(position - pluginsStartRow);
+                    cell.setTextAndValueAndCheck(info.name + " v" + info.version, info.description, info.enabled, true, position < pluginsEndRow - 1);
+                }
+            } else if (type == 2) {
+                TextCell cell = (TextCell) holder.itemView;
+                if (position == refreshBadgesRow) {
+                    cell.setTextAndValueAndIcon("Обновить бейджи из JSON", String.valueOf(MintgramBadges.getBadgeCount()), R.drawable.msg_info, false);
+                } else if (position == importPluginRow) {
+                    cell.setTextAndIcon("Импортировать .plugin", R.drawable.msg_add, !plugins.isEmpty());
+                }
+            }
+        }
+    }
+}
