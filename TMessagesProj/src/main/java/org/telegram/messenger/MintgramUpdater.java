@@ -288,11 +288,11 @@ public class MintgramUpdater {
         TextView statusView = new TextView(activity);
         statusView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
         statusView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        statusView.setText("Подготовка (4 потока)...");
+        statusView.setText("Подготовка (16 потоков)...");
         box.addView(statusView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
 
         WavyProgressBarView progressView = new WavyProgressBarView(activity, resourcesProvider);
-        box.addView(progressView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 24));
+        box.addView(progressView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 28));
 
         AlertDialog progressDialog = new AlertDialog.Builder(activity, resourcesProvider)
                 .setTitle("Загрузка " + tagName)
@@ -338,11 +338,12 @@ public class MintgramUpdater {
                 }
                 probe.disconnect();
 
+                long startTimeMs = System.currentTimeMillis();
                 if (probeCode == 206 && total > 2 * 1024 * 1024) {
                     try (RandomAccessFile raf = new RandomAccessFile(outFile, "rw")) {
                         raf.setLength(total);
                     }
-                    int threads = 4;
+                    int threads = 16;
                     long chunkSize = total / threads;
                     AtomicLong downloaded = new AtomicLong(0);
                     AtomicLong lastUiUpdate = new AtomicLong(0);
@@ -373,12 +374,17 @@ public class MintgramUpdater {
                                     long cur = downloaded.addAndGet(n);
                                     long now = System.currentTimeMillis();
                                     long prev = lastUiUpdate.get();
-                                    if (now - prev > 120 && lastUiUpdate.compareAndSet(prev, now)) {
+                                    if (now - prev > 150 && lastUiUpdate.compareAndSet(prev, now)) {
                                         int pct = (int) Math.min(100, (cur * 100L) / finalTotal);
                                         long remaining = Math.max(0, finalTotal - cur);
+                                        double elapsedSec = Math.max(0.1, (now - startTimeMs) / 1000.0);
+                                        long bytesPerSec = (long) (cur / elapsedSec);
+                                        String speedStr = AndroidUtilities.formatFileSize(bytesPerSec) + "/с";
+                                        long etaSec = bytesPerSec > 0 ? remaining / bytesPerSec : 0;
+                                        String etaStr = etaSec >= 60 ? (etaSec / 60) + " мин " + (etaSec % 60) + " сек" : etaSec + " сек";
                                         AndroidUtilities.runOnUIThread(() -> {
                                             progressView.setProgress(cur / (float) finalTotal);
-                                            statusView.setText(pct + "% • Осталось " + AndroidUtilities.formatFileSize(remaining) + " (" + AndroidUtilities.formatFileSize(cur) + " / " + AndroidUtilities.formatFileSize(finalTotal) + ")");
+                                            statusView.setText(pct + "% • " + speedStr + " • ~" + etaStr + "\nОсталось " + AndroidUtilities.formatFileSize(remaining) + " (" + AndroidUtilities.formatFileSize(cur) + " / " + AndroidUtilities.formatFileSize(finalTotal) + ")");
                                         });
                                     }
                                 }
@@ -416,15 +422,20 @@ public class MintgramUpdater {
                             fos.write(buf, 0, n);
                             downloaded += n;
                             long now = System.currentTimeMillis();
-                            if (total > 0 && now - lastUiUpdate > 120) {
+                            if (total > 0 && now - lastUiUpdate > 150) {
                                 lastUiUpdate = now;
                                 int pct = (int) Math.min(100, (downloaded * 100L) / total);
                                 long remaining = Math.max(0, total - downloaded);
+                                double elapsedSec = Math.max(0.1, (now - startTimeMs) / 1000.0);
+                                long bytesPerSec = (long) (downloaded / elapsedSec);
+                                String speedStr = AndroidUtilities.formatFileSize(bytesPerSec) + "/с";
+                                long etaSec = bytesPerSec > 0 ? remaining / bytesPerSec : 0;
+                                String etaStr = etaSec >= 60 ? (etaSec / 60) + " мин " + (etaSec % 60) + " сек" : etaSec + " сек";
                                 long finalDownloaded = downloaded;
                                 long finalTotal = total;
                                 AndroidUtilities.runOnUIThread(() -> {
                                     progressView.setProgress(finalDownloaded / (float) finalTotal);
-                                    statusView.setText(pct + "% • Осталось " + AndroidUtilities.formatFileSize(remaining) + " (" + AndroidUtilities.formatFileSize(finalDownloaded) + " / " + AndroidUtilities.formatFileSize(finalTotal) + ")");
+                                    statusView.setText(pct + "% • " + speedStr + " • ~" + etaStr + "\nОсталось " + AndroidUtilities.formatFileSize(remaining) + " (" + AndroidUtilities.formatFileSize(finalDownloaded) + " / " + AndroidUtilities.formatFileSize(finalTotal) + ")");
                                 });
                             }
                         }
