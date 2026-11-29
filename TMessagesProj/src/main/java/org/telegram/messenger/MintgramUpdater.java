@@ -21,7 +21,7 @@ import java.net.URL;
 
 public class MintgramUpdater {
 
-    public static final String CURRENT_TAG = "v13.2.2-2";
+    public static final String CURRENT_TAG = "v13.2.2-3";
     private static final String RELEASES_API = "https://api.github.com/repos/SomeoneStoleMyFood/Mintgram/releases/latest";
     private static final String PREFS = "mintgram_updater";
     private static boolean checkedThisSession = false;
