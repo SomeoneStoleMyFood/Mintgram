@@ -2067,64 +2067,6 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void onMessageSend(CharSequence message, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
-            if (!TextUtils.isEmpty(message)) {
-                String raw = message.toString().trim();
-                if (raw.startsWith(".encrypt")) {
-                    String rest = raw.length() > 8 ? raw.substring(8).trim() : "";
-                    int sp = rest.indexOf(' ');
-                    String key = sp > 0 ? rest.substring(0, sp).trim() : rest;
-                    String body = sp > 0 ? rest.substring(sp + 1).trim() : "";
-                    if (!org.telegram.messenger.MintgramCrypto.isValidKey(key) || TextUtils.isEmpty(body)) {
-                        BulletinFactory.of(ChatActivity.this).createErrorBulletin("Формат: .encrypt <ключ от 1000> <текст>").show();
-                        return;
-                    }
-                } else if (raw.equals(".decrypt") || raw.startsWith(".decrypt ")) {
-                    String rest = raw.length() > 8 ? raw.substring(8).trim() : "";
-                    int sp = rest.indexOf(' ');
-                    String key = sp > 0 ? rest.substring(0, sp).trim() : rest;
-                    CharSequence target = sp > 0 ? rest.substring(sp + 1).trim() : (replyingMessageObject != null && replyingMessageObject.messageOwner != null ? replyingMessageObject.messageOwner.message : null);
-                    if (!org.telegram.messenger.MintgramCrypto.isValidKey(key)) {
-                        BulletinFactory.of(ChatActivity.this).createErrorBulletin("Укажите числовой ключ от 1000").show();
-                        return;
-                    }
-                    if (TextUtils.isEmpty(target)) {
-                        BulletinFactory.of(ChatActivity.this).createErrorBulletin("Ответьте на сообщение или передайте текст").show();
-                        return;
-                    }
-                    String plain = org.telegram.messenger.MintgramCrypto.decrypt(key, target);
-                    if (plain == null) {
-                        BulletinFactory.of(ChatActivity.this).createErrorBulletin("Неверный ключ или сообщение повреждено").show();
-                        return;
-                    }
-                    if (chatActivityEnterView != null) {
-                        chatActivityEnterView.setFieldText("");
-                    }
-                    if (getParentActivity() != null) {
-                        new AlertDialog.Builder(getParentActivity(), getResourceProvider())
-                                .setTitle("Расшифровано (Mintgram)")
-                                .setMessage(plain)
-                                .setNeutralButton("Копировать", (d, w) -> {
-                                    AndroidUtilities.addToClipboard(plain);
-                                    BulletinFactory.of(ChatActivity.this).createCopyBulletin("Текст скопирован").show();
-                                })
-                                .setPositiveButton("OK", null)
-                                .show();
-                    }
-                    return;
-                } else if (raw.equals(".mint") || raw.equals(".commands")) {
-                    if (chatActivityEnterView != null) {
-                        chatActivityEnterView.setFieldText("");
-                    }
-                    if (getParentActivity() != null) {
-                        new AlertDialog.Builder(getParentActivity(), getResourceProvider())
-                                .setTitle("Команды Mintgram")
-                                .setMessage(".encrypt <ключ>=1000+ <текст>\n.decrypt <ключ> [текст / ответ]\n.stealth <видимый> | <скрытый>\n.smallcaps <текст>\n.wide <текст>\n.clap <текст>\n.flip <текст>\n.spoiler <текст>\n.morse <текст>\n.reverse / .mock / .owo / .shrug")
-                                .setPositiveButton("OK", null)
-                                .show();
-                    }
-                    return;
-                }
-            }
             if (chatListItemAnimator != null) {
                 chatActivityEnterViewAnimateFromTop = chatActivityEnterView.getBackgroundTop();
                 if (chatActivityEnterViewAnimateFromTop != 0) {

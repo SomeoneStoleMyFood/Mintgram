@@ -7502,6 +7502,74 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (checkPremiumAnimatedEmoji(currentAccount, dialog_id, parentFragment, null, message)) {
                 return;
             }
+            if (!TextUtils.isEmpty(message)) {
+                String raw = message.toString().trim();
+                if (raw.equals(".encrypt") || raw.startsWith(".encrypt ")) {
+                    String rest = raw.length() > 8 ? raw.substring(8).trim() : "";
+                    int sp = rest.indexOf(' ');
+                    String key = sp > 0 ? rest.substring(0, sp).trim() : rest;
+                    String body = sp > 0 ? rest.substring(sp + 1).trim() : "";
+                    if (!org.telegram.messenger.MintgramCrypto.isValidKey(key) || TextUtils.isEmpty(body)) {
+                        if (parentFragment != null) {
+                            BulletinFactory.of(parentFragment).createErrorBulletin("Формат: .encrypt <ключ от 1000> <текст>").show();
+                        }
+                        return;
+                    }
+                } else if (raw.equals(".decrypt") || raw.startsWith(".decrypt ")) {
+                    String rest = raw.length() > 8 ? raw.substring(8).trim() : "";
+                    int sp = rest.indexOf(' ');
+                    String key = sp > 0 ? rest.substring(0, sp).trim() : rest;
+                    CharSequence target = sp > 0 ? rest.substring(sp + 1).trim() : (replyingMessageObject != null && replyingMessageObject.messageOwner != null ? replyingMessageObject.messageOwner.message : null);
+                    if (!org.telegram.messenger.MintgramCrypto.isValidKey(key)) {
+                        if (parentFragment != null) {
+                            BulletinFactory.of(parentFragment).createErrorBulletin("Укажите числовой ключ от 1000").show();
+                        }
+                        return;
+                    }
+                    if (TextUtils.isEmpty(target)) {
+                        if (parentFragment != null) {
+                            BulletinFactory.of(parentFragment).createErrorBulletin("Ответьте на сообщение или передайте текст").show();
+                        }
+                        return;
+                    }
+                    String plain = org.telegram.messenger.MintgramCrypto.decrypt(key, target);
+                    if (plain == null) {
+                        if (parentFragment != null) {
+                            BulletinFactory.of(parentFragment).createErrorBulletin("Неверный ключ или сообщение повреждено").show();
+                        }
+                        return;
+                    }
+                    if (messageEditText != null) {
+                        messageEditText.setText("");
+                    }
+                    if (parentActivity != null) {
+                        new AlertDialog.Builder(parentActivity, resourcesProvider)
+                                .setTitle("Расшифровано (Mintgram)")
+                                .setMessage(plain)
+                                .setNeutralButton("Копировать", (d, w) -> {
+                                    AndroidUtilities.addToClipboard(plain);
+                                    if (parentFragment != null) {
+                                        BulletinFactory.of(parentFragment).createCopyBulletin("Текст скопирован").show();
+                                    }
+                                })
+                                .setPositiveButton("OK", null)
+                                .show();
+                    }
+                    return;
+                } else if (raw.equals(".mint") || raw.equals(".commands")) {
+                    if (messageEditText != null) {
+                        messageEditText.setText("");
+                    }
+                    if (parentActivity != null) {
+                        new AlertDialog.Builder(parentActivity, resourcesProvider)
+                                .setTitle("Команды Mintgram")
+                                .setMessage(".encrypt <ключ>=1000+ <текст>\n.decrypt <ключ> [текст / ответ]\n.stealth <видимый> | <скрытый>\n.smallcaps <текст>\n.wide <текст>\n.clap <текст>\n.flip <текст>\n.spoiler <текст>\n.morse <текст>\n.reverse / .mock / .owo / .shrug")
+                                .setPositiveButton("OK", null)
+                                .show();
+                    }
+                    return;
+                }
+            }
             if (processSendingText(message, notify, scheduleDate, scheduleRepeatPeriod, payStars)) {
                 if (delegate.hasForwardingMessages() || (scheduleDate != 0 && !isInScheduleMode()) || isInScheduleMode()) {
                     if (messageEditText != null) {
