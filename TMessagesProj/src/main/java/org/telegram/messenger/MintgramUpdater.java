@@ -10,6 +10,8 @@ import android.graphics.Path;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.text.Html;
+import android.text.Spanned;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.View;
@@ -165,20 +167,38 @@ public class MintgramUpdater {
         return out;
     }
 
+    private static CharSequence formatChangelog(String raw) {
+        if (TextUtils.isEmpty(raw)) {
+            return "";
+        }
+        String s = raw.trim()
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
+        s = s.replaceAll("(?m)^#{1,6}\\s*(.+)$", "<b>$1</b>");
+        s = s.replaceAll("\\*\\*(.+?)\\*\\*", "<b>$1</b>");
+        s = s.replaceAll("`([^`]+)`", "<tt>$1</tt>");
+        s = s.replaceAll("(?m)^[-*]\\s+", "• ");
+        s = s.replace("\r\n", "\n").replace("\n", "<br>");
+        return Build.VERSION.SDK_INT >= 24
+                ? Html.fromHtml(s, Html.FROM_HTML_MODE_LEGACY)
+                : Html.fromHtml(s);
+    }
+
     private static void showUpdateDialog(Activity activity, Theme.ResourcesProvider resourcesProvider, String tagName, String body, String apkUrl, long apkSize) {
         if (activity.isFinishing()) {
             return;
         }
-        StringBuilder msg = new StringBuilder();
+        StringBuilder rawMsg = new StringBuilder();
         if (!TextUtils.isEmpty(body)) {
-            msg.append(body.trim()).append("\n\n");
+            rawMsg.append(body.trim()).append("\n\n");
         }
         if (apkSize > 0) {
-            msg.append("Размер: ").append(AndroidUtilities.formatFileSize(apkSize));
+            rawMsg.append("**Размер:** ").append(AndroidUtilities.formatFileSize(apkSize));
         }
         AlertDialog.Builder builder = new AlertDialog.Builder(activity, resourcesProvider);
         builder.setTitle("Доступно обновление " + tagName);
-        builder.setMessage(msg.toString().trim());
+        builder.setMessage(formatChangelog(rawMsg.toString()));
         builder.setPositiveButton("Обновить", (d, w) -> downloadAndInstall(activity, resourcesProvider, tagName, apkUrl, apkSize));
         builder.setNegativeButton("Позже", null);
         builder.show();
