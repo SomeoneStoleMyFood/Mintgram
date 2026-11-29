@@ -79,6 +79,8 @@ public class MintgramBanners {
         syncBannerKeyToBio(UserConfig.selectedAccount, "");
     }
 
+    private static final String BASE62 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
     public static String extractBannerKey(CharSequence bio) {
         if (TextUtils.isEmpty(bio)) {
             return "";
@@ -90,6 +92,27 @@ public class MintgramBanners {
             return "";
         }
         String body = s.substring(a + 1, b);
+        if (body.length() == 18) {
+            StringBuilder key = new StringBuilder(6);
+            for (int i = 0; i < 6; i++) {
+                int val = 0;
+                for (int j = 0; j < 3; j++) {
+                    char c = body.charAt(i * 3 + j);
+                    int idx = -1;
+                    for (int k = 0; k < 4; k++) {
+                        if (ZW[k] == c) {
+                            idx = k;
+                            break;
+                        }
+                    }
+                    if (idx == -1) return "";
+                    val = (val << 2) | idx;
+                }
+                if (val >= BASE62.length()) return "";
+                key.append(BASE62.charAt(val));
+            }
+            return key.toString() + ".jpg";
+        }
         if (body.length() % 4 != 0) {
             return "";
         }
@@ -128,6 +151,26 @@ public class MintgramBanners {
     }
 
     private static String encodeKey(String key) {
+        if (key != null && key.endsWith(".jpg") && key.length() == 10) {
+            String stem = key.substring(0, 6);
+            boolean ok = true;
+            StringBuilder compact = new StringBuilder();
+            compact.append(MARK_START);
+            for (int i = 0; i < 6; i++) {
+                int idx = BASE62.indexOf(stem.charAt(i));
+                if (idx < 0) {
+                    ok = false;
+                    break;
+                }
+                compact.append(ZW[(idx >> 4) & 3]);
+                compact.append(ZW[(idx >> 2) & 3]);
+                compact.append(ZW[idx & 3]);
+            }
+            if (ok) {
+                compact.append(MARK_END);
+                return compact.toString();
+            }
+        }
         byte[] data = key.getBytes(StandardCharsets.UTF_8);
         StringBuilder sb = new StringBuilder();
         sb.append(MARK_START);
@@ -143,25 +186,46 @@ public class MintgramBanners {
     }
 
     public static void syncBannerKeyToBio(int account, String shortKey) {
+        syncBannerKeyToBio(null, account, shortKey, true);
+    }
+
+    public static void syncBannerKeyToBio(Activity activity, int account, String shortKey, boolean allowTrimIfAsked) {
         long selfId = UserConfig.getInstance(account).getClientUserId();
         TLRPC.UserFull full = MessagesController.getInstance(account).getUserFull(selfId);
         String clean = stripBannerFromBio(full != null && full.about != null ? full.about : "").trim();
-        String nextBio;
         if (TextUtils.isEmpty(shortKey)) {
-            nextBio = clean;
-        } else {
-            String tag = encodeKey(shortKey);
-            int maxVis = Math.max(2, 70 - tag.length());
-            if (clean.length() > maxVis) {
-                clean = clean.substring(0, maxVis);
-            }
-            if (clean.length() >= 2) {
-                nextBio = clean.substring(0, 1) + tag + clean.substring(1);
-            } else {
-                String base = clean.isEmpty() ? "🌿" : clean;
-                nextBio = base + tag + ".";
-            }
+            sendBioUpdate(account, full, clean);
+            return;
         }
+        String tag = encodeKey(shortKey);
+        int maxVis = Math.max(2, 70 - tag.length());
+        if (clean.length() > maxVis && !allowTrimIfAsked && activity != null) {
+            AndroidUtilities.runOnUIThread(() -> {
+                new org.telegram.ui.ActionBar.AlertDialog.Builder(activity)
+                        .setTitle("Мало места в Bio")
+                        .setMessage("Для публичного баннера нужно " + tag.length() + " скрытых символов в «О себе» (сейчас занято " + clean.length() + "/70). Обрезать конец Bio или оставить баннер только для себя?")
+                        .setPositiveButton("Обрезать и опубликовать", (d, w) -> {
+                            String trimmed = clean.substring(0, maxVis);
+                            String nextBio = trimmed.length() >= 2 ? (trimmed.substring(0, 1) + tag + trimmed.substring(1)) : (trimmed + tag + ".");
+                            sendBioUpdate(account, full, nextBio);
+                        })
+                        .setNegativeButton("Только для себя", null)
+                        .show();
+            });
+            return;
+        }
+        String vis = clean.length() > maxVis ? clean.substring(0, maxVis) : clean;
+        String nextBio;
+        if (vis.length() >= 2) {
+            nextBio = vis.substring(0, 1) + tag + vis.substring(1);
+        } else {
+            String base = vis.isEmpty() ? "🌿" : vis;
+            nextBio = base + tag + ".";
+        }
+        sendBioUpdate(account, full, nextBio);
+    }
+
+    private static void sendBioUpdate(int account, TLRPC.UserFull full, String nextBio) {
         TL_account.updateProfile req = new TL_account.updateProfile();
         req.flags |= 4;
         req.about = nextBio;
@@ -233,7 +297,7 @@ public class MintgramBanners {
                             .putString("my_banner_local", localFile.getAbsolutePath())
                             .apply();
                     MEMORY_CACHE.put(shortKey, scaled);
-                    syncBannerKeyToBio(UserConfig.selectedAccount, shortKey);
+                    syncBannerKeyToBio(activity, UserConfig.selectedAccount, shortKey, false);
                     AndroidUtilities.runOnUIThread(() -> {
                         if (onDone != null) onDone.run();
                         if (fragment != null) {
