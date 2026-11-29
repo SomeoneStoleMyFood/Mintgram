@@ -69,6 +69,7 @@ public class MintgramSettingsActivity extends BaseFragment {
 
     private int badgesHeaderRow;
     private int refreshBadgesRow;
+    private int checkUpdatesRow;
     private int badgesDividerRow;
 
     private int pluginsHeaderRow;
@@ -116,6 +117,7 @@ public class MintgramSettingsActivity extends BaseFragment {
 
         badgesHeaderRow = rowCount++;
         refreshBadgesRow = rowCount++;
+        checkUpdatesRow = rowCount++;
         badgesDividerRow = rowCount++;
 
         pluginsHeaderRow = rowCount++;
@@ -202,6 +204,8 @@ public class MintgramSettingsActivity extends BaseFragment {
                     listAdapter.notifyItemChanged(refreshBadgesRow);
                     BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Бейджи обновлены: " + MintgramBadges.getBadgeCount()).show();
                 });
+            } else if (position == checkUpdatesRow) {
+                org.telegram.messenger.MintgramUpdater.checkForUpdates(getParentActivity(), getResourceProvider(), false);
             } else if (position == importPluginRow) {
                 Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                 intent.setType("*/*");
@@ -295,7 +299,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 return 0;
             } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow) {
                 return 3;
-            } else if (position == refreshBadgesRow || position == importPluginRow) {
+            } else if (position == refreshBadgesRow || position == checkUpdatesRow || position == importPluginRow) {
                 return 2;
             }
             return 1;
@@ -359,7 +363,9 @@ public class MintgramSettingsActivity extends BaseFragment {
             } else if (type == 2) {
                 TextCell cell = (TextCell) holder.itemView;
                 if (position == refreshBadgesRow) {
-                    cell.setTextAndValueAndIcon("Обновить бейджи из JSON", String.valueOf(MintgramBadges.getBadgeCount()), R.drawable.msg_info, false);
+                    cell.setTextAndValueAndIcon("Обновить бейджи из JSON", String.valueOf(MintgramBadges.getBadgeCount()), R.drawable.msg_info, true);
+                } else if (position == checkUpdatesRow) {
+                    cell.setTextAndValueAndIcon("Проверить обновления (GitHub)", org.telegram.messenger.MintgramUpdater.CURRENT_TAG, R.drawable.msg_download, false);
                 } else if (position == importPluginRow) {
                     cell.setTextAndIcon("Импортировать .plugin", R.drawable.msg_add, !plugins.isEmpty());
                 }
