@@ -4441,7 +4441,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     public void sendMessage(SendMessageParams sendMessageParams) {
         final SendMessageChatArguments sendMessageChatArguments = sendMessageParams.sendMessageChatArguments != null ?
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
-        String message = MintgramPlugins.processOutgoingMessage(sendMessageParams.message);
+        if (!MintgramPlugins.processOutgoingMessageParams(sendMessageParams)) {
+            return;
+        }
+        String message = sendMessageParams.message;
         String caption = sendMessageParams.caption;
         TLRPC.MessageMedia location = sendMessageParams.location;
         TLRPC.TL_photo photo = sendMessageParams.photo;

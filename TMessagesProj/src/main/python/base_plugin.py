@@ -65,6 +65,9 @@ class BasePlugin:
     def __init__(self):
         self._hooks = []
         self._menu_items = []
+        self._send_message_hook_enabled = False
+        self._send_message_response_hook_enabled = False
+        self._update_hooks = set()
 
     def on_plugin_load(self):
         pass
@@ -86,6 +89,38 @@ class BasePlugin:
 
     def on_update_hook(self, update_name, account, update):
         return HookResult(HookStrategy.DEFAULT)
+
+    def add_on_send_message_hook(self, priority=0):
+        self._send_message_hook_enabled = True
+
+    def remove_on_send_message_hook(self):
+        self._send_message_hook_enabled = False
+
+    def add_on_send_message_response_hook(self):
+        self._send_message_response_hook_enabled = True
+
+    def remove_on_send_message_response_hook(self):
+        self._send_message_response_hook_enabled = False
+
+    def add_on_update_hook(self):
+        self._update_hooks.add("*")
+
+    def add_hook(self, name, match_substring=False, priority=0):
+        self._update_hooks.add(str(name))
+
+    def remove_hook(self, name):
+        self._update_hooks.discard(str(name))
+
+    def add_menu_item(self, menu_item):
+        self._menu_items.append(menu_item)
+        return getattr(menu_item, "item_id", None)
+
+    def remove_menu_item(self, item_id):
+        self._menu_items = [m for m in self._menu_items if getattr(m, "item_id", None) != item_id]
+
+    def log(self, msg):
+        from android_utils import log
+        log(f"[{self.id or self.name or 'plugin'}] {msg}")
 
     def get_setting(self, key, default=None):
         from java import jclass
@@ -113,6 +148,12 @@ class BasePlugin:
             self._hooks.append(unhook)
         return unhook
 
+    def hook_all_methods(self, cls, method_name, hook):
+        from hook_utils import hook_all_methods
+        unhooks = hook_all_methods(cls, method_name, hook)
+        self._hooks.extend(unhooks)
+        return unhooks
+
     def unhook_all(self):
         for h in self._hooks:
             try:
@@ -120,10 +161,4 @@ class BasePlugin:
             except Exception:
                 pass
         self._hooks.clear()
-
-    def add_menu_item(self, item):
-        self._menu_items.append(item)
-
-    def log(self, msg):
-        from android_utils import log
-        log(f"[{self.id}] {msg}")
+        self._menu_items.clear()

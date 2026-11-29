@@ -30,6 +30,10 @@ public class MintgramConfig {
     public static boolean disableNextChannel;
     public static boolean doubleTapReply;
     public static boolean showIdInProfile;
+    public static boolean confirmCalls;
+    public static boolean disableProximitySensor;
+    public static boolean disableArchiveSwipe;
+    public static boolean keepScreenOnInChat;
 
     public static boolean richPresenceEnabled;
     public static boolean richPresenceMusic;
@@ -70,6 +74,10 @@ public class MintgramConfig {
             disableNextChannel = p.getBoolean("disableNextChannel", false);
             doubleTapReply = p.getBoolean("doubleTapReply", false);
             showIdInProfile = p.getBoolean("showIdInProfile", true);
+            confirmCalls = p.getBoolean("confirmCalls", false);
+            disableProximitySensor = p.getBoolean("disableProximitySensor", false);
+            disableArchiveSwipe = p.getBoolean("disableArchiveSwipe", false);
+            keepScreenOnInChat = p.getBoolean("keepScreenOnInChat", false);
 
             richPresenceEnabled = p.getBoolean("richPresenceEnabled", true);
             richPresenceMusic = p.getBoolean("richPresenceMusic", true);
@@ -118,6 +126,10 @@ public class MintgramConfig {
             case "disableNextChannel": disableNextChannel = val; break;
             case "doubleTapReply": doubleTapReply = val; break;
             case "showIdInProfile": showIdInProfile = val; break;
+            case "confirmCalls": confirmCalls = val; break;
+            case "disableProximitySensor": disableProximitySensor = val; break;
+            case "disableArchiveSwipe": disableArchiveSwipe = val; break;
+            case "keepScreenOnInChat": keepScreenOnInChat = val; break;
             case "richPresenceEnabled": richPresenceEnabled = val; break;
             case "richPresenceMusic": richPresenceMusic = val; break;
             case "richPresenceSyncBio": richPresenceSyncBio = val; break;

@@ -78,6 +78,28 @@ public class MintgramPlugins {
         LOG_BUFFER.setLength(0);
     }
 
+    public interface PyMethodHookCallback {
+        void beforeHookedMethod(de.robv.android.xposed.XC_MethodHook.MethodHookParam param);
+        void afterHookedMethod(de.robv.android.xposed.XC_MethodHook.MethodHookParam param);
+    }
+
+    public static de.robv.android.xposed.XC_MethodHook.Unhook hookMethodWithCallback(java.lang.reflect.Member method, PyMethodHookCallback callback) {
+        if (method == null || callback == null) {
+            return null;
+        }
+        return top.canyie.pine.xposed.XposedBridge.hookMethod(method, new de.robv.android.xposed.XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
+                callback.beforeHookedMethod(param);
+            }
+
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) throws Throwable {
+                callback.afterHookedMethod(param);
+            }
+        });
+    }
+
     public static synchronized void init() {
         if (ApplicationLoader.applicationContext == null) {
             return;
@@ -90,6 +112,7 @@ public class MintgramPlugins {
                     Python.start(new AndroidPlatform(ApplicationLoader.applicationContext));
                 }
                 pythonInitialized = true;
+                appendLog("Python runtime started");
             }
             PyObject loader = Python.getInstance().getModule("plugin_loader");
             for (PluginInfo info : getPlugins()) {
@@ -99,6 +122,7 @@ public class MintgramPlugins {
                 }
             }
         } catch (Throwable e) {
+            appendLog("Plugin init error: " + e.toString());
             FileLog.e(e);
         }
     }
@@ -108,10 +132,11 @@ public class MintgramPlugins {
         try {
             init();
             File f = new File(getPluginsDir(), info.fileName);
-            if (f.exists()) {
+            if (f.exists() && Python.isStarted()) {
                 Python.getInstance().getModule("plugin_loader").callAttr("load_plugin", info.id, f.getAbsolutePath());
             }
         } catch (Throwable e) {
+            appendLog("Load plugin error (" + info.id + "): " + e.toString());
             FileLog.e(e);
         }
     }
@@ -144,7 +169,8 @@ public class MintgramPlugins {
         }
         SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         for (File f : files) {
-            if (!f.isFile() || !f.getName().endsWith(".plugin")) {
+            String lower = f.getName().toLowerCase();
+            if (!f.isFile() || (!lower.endsWith(".plugin") && !lower.endsWith(".py"))) {
                 continue;
             }
             PluginInfo info = parsePluginFile(f);
@@ -288,6 +314,33 @@ public class MintgramPlugins {
         });
         container.addView(enabledCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
+        if (info.settings.isEmpty() && Python.isStarted()) {
+            try {
+                String json = Python.getInstance().getModule("plugin_loader").callAttr("get_plugin_settings_json", info.id).toString();
+                org.json.JSONArray arr = new org.json.JSONArray(json);
+                for (int j = 0; j < arr.length(); j++) {
+                    org.json.JSONObject obj = arr.getJSONObject(j);
+                    PluginSetting s = new PluginSetting();
+                    s.type = obj.optString("type");
+                    s.key = obj.optString("key");
+                    s.text = obj.optString("text");
+                    s.subtext = obj.optString("subtext");
+                    s.defaultValue = obj.optString("default");
+                    org.json.JSONArray itemsArr = obj.optJSONArray("items");
+                    if (itemsArr != null) {
+                        for (int k = 0; k < itemsArr.length(); k++) {
+                            s.items.add(itemsArr.optString(k));
+                        }
+                    }
+                    if (!TextUtils.isEmpty(s.text) || !TextUtils.isEmpty(s.key)) {
+                        if (TextUtils.isEmpty(s.key)) s.key = s.text;
+                        if (TextUtils.isEmpty(s.text)) s.text = s.key;
+                        info.settings.add(s);
+                    }
+                }
+            } catch (Throwable ignore) {
+            }
+        }
         for (int i = 0; i < info.settings.size(); i++) {
             PluginSetting s = info.settings.get(i);
             boolean divider = i < info.settings.size() - 1;
@@ -410,6 +463,75 @@ public class MintgramPlugins {
         new File(getPluginsDir(), info.fileName).delete();
     }
 
+    public static boolean processOutgoingMessageParams(SendMessagesHelper.SendMessageParams sendMessageParams) {
+        if (sendMessageParams == null) {
+            return true;
+        }
+        if (TextUtils.isEmpty(sendMessageParams.message)) {
+            return true;
+        }
+        String text = MintgramCrypto.transformTextCommand(sendMessageParams.message);
+        String trimmed = text.trim();
+        if (".shrug".equals(trimmed)) text = "¯\\_(ツ)_/¯";
+        else if (".lenny".equals(trimmed)) text = "( ͡° ͜ʖ ͡°)";
+        else if (".tableflip".equals(trimmed)) text = "(╯°□°）╯︵ ┻━┻";
+        else if (".unflip".equals(trimmed)) text = "┬─┬ノ( º _ ºノ)";
+        else if (trimmed.startsWith(".reverse ") && trimmed.length() > 9) {
+            text = new StringBuilder(trimmed.substring(9)).reverse().toString();
+        } else if (trimmed.startsWith(".mock ") && trimmed.length() > 6) {
+            String src = trimmed.substring(6);
+            StringBuilder sb = new StringBuilder(src.length());
+            for (int i = 0; i < src.length(); i++) {
+                char c = src.charAt(i);
+                sb.append(i % 2 == 0 ? Character.toLowerCase(c) : Character.toUpperCase(c));
+            }
+            text = sb.toString();
+        } else if (trimmed.startsWith(".owo ") && trimmed.length() > 5) {
+            text = trimmed.substring(5).replace('r', 'w').replace('l', 'w').replace('R', 'W').replace('L', 'W') + " UwU";
+        }
+        for (PluginInfo info : getPlugins()) {
+            if (!info.enabled) continue;
+            File f = new File(getPluginsDir(), info.fileName);
+            try (FileInputStream fis = new FileInputStream(f)) {
+                byte[] buf = new byte[(int) Math.min(f.length(), 32768)];
+                int n = fis.read(buf);
+                if (n > 0) {
+                    String content = new String(buf, 0, n, "UTF-8");
+                    Matcher cmd = Pattern.compile("command\\(\\s*[\"']([^\"']+)[\"']\\s*,\\s*[\"']([^\"']*)[\"']\\s*\\)").matcher(content);
+                    while (cmd.find()) {
+                        if (trimmed.equals(cmd.group(1))) {
+                            sendMessageParams.message = cmd.group(2);
+                            return true;
+                        }
+                    }
+                    Matcher rep = Pattern.compile("replace\\(\\s*[\"']([^\"']+)[\"']\\s*,\\s*[\"']([^\"']*)[\"']\\s*\\)").matcher(content);
+                    while (rep.find()) {
+                        text = text.replace(rep.group(1), rep.group(2));
+                    }
+                }
+            } catch (Throwable ignore) {
+            }
+        }
+        try {
+            init();
+            if (Python.isStarted()) {
+                PyObject res = Python.getInstance().getModule("plugin_loader").callAttr("dispatch_send_message", UserConfig.selectedAccount, text, sendMessageParams.peer);
+                if (res != null) {
+                    String resStr = res.toString();
+                    if ("__MINTGRAM_CANCEL__".equals(resStr)) {
+                        return false;
+                    }
+                    text = resStr;
+                }
+            }
+        } catch (Throwable e) {
+            appendLog("dispatch_send_message error: " + e.toString());
+            FileLog.e(e);
+        }
+        sendMessageParams.message = text;
+        return true;
+    }
+
     public static String processOutgoingMessage(String text) {
         if (TextUtils.isEmpty(text)) {
             return text;
@@ -492,10 +614,17 @@ public class MintgramPlugins {
     }
 
     public static boolean isPluginFile(String fileName, File f) {
-        if (fileName != null && fileName.toLowerCase().endsWith(".plugin")) {
-            return true;
+        if (fileName != null) {
+            String l = fileName.toLowerCase();
+            if (l.endsWith(".plugin") || l.endsWith(".py")) {
+                return true;
+            }
         }
-        return f != null && f.getName().toLowerCase().endsWith(".plugin");
+        if (f != null) {
+            String l = f.getName().toLowerCase();
+            return l.endsWith(".plugin") || l.endsWith(".py");
+        }
+        return false;
     }
 
     public static void openPluginInstallDialog(File f, String fileName, Activity activity, Theme.ResourcesProvider resourcesProvider) {

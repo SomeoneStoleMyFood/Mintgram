@@ -51,12 +51,24 @@ def run_on_queue(fn, queue_name="globalQueue", delay=0):
         q.postRunnable(r)
 
 
-def send_message(params):
+def send_message(params, text=None):
     helper = get_send_messages_helper()
+    if text is not None and not isinstance(params, dict):
+        p = SendMessagesHelper.SendMessageParams()
+        p.peer = int(params)
+        p.message = str(text)
+        helper.sendMessage(p)
+        return
     if isinstance(params, dict):
         p = SendMessagesHelper.SendMessageParams()
         p.message = params.get("message", "")
         p.peer = int(params.get("peer", 0))
+        if "replyToMsg" in params and params["replyToMsg"] is not None:
+            p.replyToMsg = params["replyToMsg"]
+        if "replyToTopMsg" in params and params["replyToTopMsg"] is not None:
+            p.replyToTopMsg = params["replyToTopMsg"]
+        if "entities" in params and params["entities"] is not None:
+            p.entities = params["entities"]
         helper.sendMessage(p)
     else:
         helper.sendMessage(params)

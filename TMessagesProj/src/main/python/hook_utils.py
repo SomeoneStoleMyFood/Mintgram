@@ -2,7 +2,7 @@ from java import jclass, dynamic_proxy
 
 XposedHelpers = jclass("top.canyie.pine.xposed.XposedHelpers")
 XposedBridge = jclass("top.canyie.pine.xposed.XposedBridge")
-XC_MethodHook = jclass("de.robv.android.xposed.XC_MethodHook")
+MintgramPlugins = jclass("org.telegram.messenger.MintgramPlugins")
 ApplicationLoader = jclass("org.telegram.messenger.ApplicationLoader")
 
 
@@ -28,7 +28,7 @@ def set_private_field(obj, field_name, value):
         pass
 
 
-class _PyMethodHookProxy(dynamic_proxy(XC_MethodHook)):
+class _PyMethodHookProxy(dynamic_proxy(MintgramPlugins.PyMethodHookCallback)):
     def __init__(self, py_hook):
         super().__init__()
         self.py_hook = py_hook
@@ -57,11 +57,28 @@ def hook_java_method(method, py_hook):
     if method is None or py_hook is None:
         return None
     try:
-        return XposedBridge.hookMethod(method, _PyMethodHookProxy(py_hook))
+        return MintgramPlugins.hookMethodWithCallback(method, _PyMethodHookProxy(py_hook))
     except Exception as e:
         from android_utils import log
         log(f"hook_java_method error: {e}")
         return None
+
+
+def hook_all_methods(class_or_name, method_name, py_hook):
+    cls = find_class(class_or_name) if isinstance(class_or_name, str) else class_or_name
+    if cls is None or py_hook is None:
+        return []
+    unhooks = []
+    try:
+        for m in cls.getDeclaredMethods():
+            if m.getName() == method_name:
+                u = hook_java_method(m, py_hook)
+                if u is not None:
+                    unhooks.append(u)
+    except Exception as e:
+        from android_utils import log
+        log(f"hook_all_methods error: {e}")
+    return unhooks
 
 
 def find_and_hook_method(class_or_name, method_name, *args):

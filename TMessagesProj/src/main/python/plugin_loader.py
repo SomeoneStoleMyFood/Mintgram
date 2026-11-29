@@ -4,6 +4,7 @@ from base_plugin import BasePlugin, HookStrategy
 from android_utils import log
 
 _LOADED_PLUGINS = {}
+CANCEL_SENTINEL = "__MINTGRAM_CANCEL__"
 
 
 def load_plugin(plugin_id, file_path):
@@ -36,8 +37,11 @@ def load_plugin(plugin_id, file_path):
                 instance.version = meta_ver
             instance.on_plugin_load()
             _LOADED_PLUGINS[plugin_id] = instance
-            log(f"Loaded Python plugin: {instance.id} ({instance.name})")
+            log(f"Loaded plugin: {instance.id} ({instance.name} v{instance.version})")
             return True
+        else:
+            log(f"Plugin {plugin_id} has no BasePlugin subclass")
+            return False
     except Exception:
         log(f"Failed loading plugin {plugin_id}:\n{traceback.format_exc()}")
     return False
@@ -56,18 +60,24 @@ def unload_plugin(plugin_id):
             pass
 
 
-def dispatch_send_message(account, text):
+def dispatch_send_message(account, text, peer=0):
     class _Params:
-        def __init__(self, msg):
+        def __init__(self, msg, p):
             self.message = msg
+            self.peer = p
+            self.entities = None
+            self.replyToMsg = None
+            self.replyToTopMsg = None
+            self.scheduleDate = 0
+            self.notify = True
 
-    params = _Params(text)
+    params = _Params(text, peer)
     for inst in list(_LOADED_PLUGINS.values()):
         try:
             res = inst.on_send_message_hook(account, params)
             if res is not None:
                 if res.strategy == HookStrategy.CANCEL:
-                    return None
+                    return CANCEL_SENTINEL
                 if res.strategy in (HookStrategy.MODIFY, HookStrategy.MODIFY_FINAL) and res.params is not None:
                     params = res.params
                     if res.strategy == HookStrategy.MODIFY_FINAL:
@@ -75,3 +85,30 @@ def dispatch_send_message(account, text):
         except Exception:
             log(f"send_message_hook error in {inst.id}:\n{traceback.format_exc()}")
     return params.message
+
+
+def get_plugin_settings_json(plugin_id):
+    import json
+    inst = _LOADED_PLUGINS.get(plugin_id)
+    if inst is None:
+        return "[]"
+    try:
+        items = inst.create_settings() or []
+        out = []
+        for item in items:
+            cls_name = item.__class__.__name__.lower()
+            if cls_name == "edittext":
+                cls_name = "input"
+            entry = {
+                "type": cls_name,
+                "key": getattr(item, "key", "") or "",
+                "text": getattr(item, "text", "") or "",
+                "subtext": getattr(item, "subtext", "") or "",
+                "default": str(getattr(item, "default", "")),
+                "items": [str(x) for x in (getattr(item, "items", None) or [])],
+            }
+            out.append(entry)
+        return json.dumps(out)
+    except Exception:
+        log(f"create_settings error in {plugin_id}:\n{traceback.format_exc()}")
+        return "[]"

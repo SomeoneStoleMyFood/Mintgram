@@ -68,6 +68,10 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int disableNextChannelRow;
     private int doubleTapReplyRow;
     private int showIdRow;
+    private int confirmCallsRow;
+    private int disableProximityRow;
+    private int disableArchiveSwipeRow;
+    private int keepScreenOnRow;
     private int customDividerRow;
 
     private int badgesHeaderRow;
@@ -142,6 +146,10 @@ public class MintgramSettingsActivity extends BaseFragment {
         disableNextChannelRow = rowCount++;
         doubleTapReplyRow = rowCount++;
         showIdRow = rowCount++;
+        confirmCallsRow = rowCount++;
+        disableProximityRow = rowCount++;
+        disableArchiveSwipeRow = rowCount++;
+        keepScreenOnRow = rowCount++;
         customDividerRow = rowCount++;
 
         badgesHeaderRow = rowCount++;
@@ -256,6 +264,18 @@ public class MintgramSettingsActivity extends BaseFragment {
             } else if (position == showIdRow) {
                 MintgramConfig.setBool("showIdInProfile", !MintgramConfig.showIdInProfile);
                 ((TextCheckCell) view).setChecked(MintgramConfig.showIdInProfile);
+            } else if (position == confirmCallsRow) {
+                MintgramConfig.setBool("confirmCalls", !MintgramConfig.confirmCalls);
+                ((TextCheckCell) view).setChecked(MintgramConfig.confirmCalls);
+            } else if (position == disableProximityRow) {
+                MintgramConfig.setBool("disableProximitySensor", !MintgramConfig.disableProximitySensor);
+                ((TextCheckCell) view).setChecked(MintgramConfig.disableProximitySensor);
+            } else if (position == disableArchiveSwipeRow) {
+                MintgramConfig.setBool("disableArchiveSwipe", !MintgramConfig.disableArchiveSwipe);
+                ((TextCheckCell) view).setChecked(MintgramConfig.disableArchiveSwipe);
+            } else if (position == keepScreenOnRow) {
+                MintgramConfig.setBool("keepScreenOnInChat", !MintgramConfig.keepScreenOnInChat);
+                ((TextCheckCell) view).setChecked(MintgramConfig.keepScreenOnInChat);
             } else if (position == customAppTitleRow) {
                 android.widget.EditText edit = new android.widget.EditText(context);
                 edit.setText(MintgramConfig.getAppTitle());
@@ -680,7 +700,11 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == hideKeyboardRow) cell.setTextAndCheck("Скрывать клавиатуру при скролле", MintgramConfig.hideKeyboardOnScroll, true);
                 else if (position == disableNextChannelRow) cell.setTextAndCheck("Откл. свайп к след. каналу", MintgramConfig.disableNextChannel, true);
                 else if (position == doubleTapReplyRow) cell.setTextAndCheck("Двойной тап — ответить", MintgramConfig.doubleTapReply, true);
-                else if (position == showIdRow) cell.setTextAndCheck("Показывать ID в профиле", MintgramConfig.showIdInProfile, false);
+                else if (position == showIdRow) cell.setTextAndCheck("Показывать ID в профиле", MintgramConfig.showIdInProfile, true);
+                else if (position == confirmCallsRow) cell.setTextAndCheck("Подтверждать звонки", MintgramConfig.confirmCalls, true);
+                else if (position == disableProximityRow) cell.setTextAndCheck("Откл. датчик приближения (голосовые)", MintgramConfig.disableProximitySensor, true);
+                else if (position == disableArchiveSwipeRow) cell.setTextAndCheck("Откл. свайп чата в архив", MintgramConfig.disableArchiveSwipe, true);
+                else if (position == keepScreenOnRow) cell.setTextAndCheck("Не гасить экран в чатах", MintgramConfig.keepScreenOnInChat, false);
                 else if (position == richPresenceEnabledRow) cell.setTextAndCheck("Показывать Rich Presence в профиле", MintgramConfig.richPresenceEnabled, true);
                 else if (position == richPresenceMusicRow) cell.setTextAndCheck("Отслеживать музыку", MintgramConfig.richPresenceMusic, true);
                 else if (position == richPresenceSyncBioRow) cell.setTextAndCheck("Транслировать трек в «О себе» (Bio)", MintgramConfig.richPresenceSyncBio, true);
