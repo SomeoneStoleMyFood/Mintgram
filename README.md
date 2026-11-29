@@ -1,46 +1,97 @@
-## Telegram messenger for Android
+<div align="center">
 
-[Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.
-This repo contains the official source code for [Telegram App for Android](https://play.google.com/store/apps/details?id=org.telegram.messenger).
+# Mintgram
 
-## Creating your Telegram Application
+**Material 3 Expressive Telegram Client for Android**
 
-We welcome all developers to use our API and source code to create applications on our platform.
-There are several things we require from **all developers** for the moment.
+[![GitHub Stars](https://img.shields.io/github/stars/SomeoneStoleMyFood/Mintgram?style=for-the-badge&logo=github&color=006C51)](https://github.com/SomeoneStoleMyFood/Mintgram/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/SomeoneStoleMyFood/Mintgram?style=for-the-badge&logo=github&color=4C635A)](https://github.com/SomeoneStoleMyFood/Mintgram/network/members)
+[![GitHub Issues](https://img.shields.io/github/issues/SomeoneStoleMyFood/Mintgram?style=for-the-badge&color=3E6374)](https://github.com/SomeoneStoleMyFood/Mintgram/issues)
+[![Last Commit](https://img.shields.io/github/last-commit/SomeoneStoleMyFood/Mintgram?style=for-the-badge&color=6CDAB7)](https://github.com/SomeoneStoleMyFood/Mintgram/commits/main)
+[![License](https://img.shields.io/github/license/SomeoneStoleMyFood/Mintgram?style=for-the-badge&color=00513C)](LICENSE)
 
-1. [**Obtain your own api_id**](https://core.telegram.org/api/obtaining_api_id) for your application.
-2. Please **do not** use the name Telegram for your app — or make sure your users understand that it is unofficial.
-3. Kindly **do not** use our standard logo (white paper plane in a blue circle) as your app's logo.
-3. Please study our [**security guidelines**](https://core.telegram.org/mtproto/security_guidelines) and take good care of your users' data and privacy.
-4. Please remember to publish **your** code too in order to comply with the licences.
+![Platform](https://img.shields.io/badge/Android-7.0%2B%20(API%2023%2B)-3DDC84?style=flat-square&logo=android&logoColor=white)
+![Design](https://img.shields.io/badge/Design-Material%203%20Expressive-6750A4?style=flat-square&logo=materialdesign&logoColor=white)
+![Package](https://img.shields.io/badge/Package-com.somek.mintgram-006C51?style=flat-square)
 
-### API, Protocol documentation
+</div>
 
-Telegram API manuals: https://core.telegram.org/api
+---
 
-MTproto protocol manuals: https://core.telegram.org/mtproto
+## Features
 
-### Compilation Guide
+| Category | What's Included |
+| :--- | :--- |
+| **Material You & AMOLED** | Dynamic wallpaper-based **Material You** (Light & Dark) + pure `#000000` **AMOLED** theme + Classic Telegram Blue |
+| **Material 3 Expressive UI** | Segmented chat & search cards, tonal floating pill bottom bar, circular `56dp` FABs, M3 switches, `24dp` dialogs & bottom sheets with drag handle, wavy progress indicators, morphing pull-to-refresh |
+| **Ghost Mode** | Block read receipts, hide typing/recording status, stay offline, and avoid marking stories as viewed |
+| **Deleted Messages** | Keep deleted messages locally in chats & channels with a `🗑` indicator |
+| **Mintgram Badges** | Remote JSON user badges rendered next to names with a **3D rotating badge BottomSheet** on tap |
+| **Customization** | Hide phone number, hide stories, show seconds in message time, hide keyboard on scroll, disable swipe to next channel, double-tap to reply, show user ID in profile |
+| **Plugins** | Import `.plugin` files with exteraGram-style metadata (`__id__`, `__name__`, `__description__`, `__author__`, `__version__`) + outgoing message command/replace hooks |
 
-**Note**: In order to support [reproducible builds](https://core.telegram.org/reproducible-builds), this repo contains dummy release.keystore,  google-services.json and filled variables inside BuildVars.java. Before publishing your own APKs please make sure to replace all these files with your own.
+---
 
-You will require Android Studio 2025.1.4, Android NDK 27.2.12479018 and Android SDK 36.
+## Mintgram Badges (`bdgs.json`)
 
-1. Clone the Telegram source code with its submodules:
-   ```bash
-   git clone --recursive --shallow-submodules https://github.com/DrKLO/Telegram.git Telegram
+Badges are fetched from [`bdgs.json`](https://raw.githubusercontent.com/SomeoneStoleMyFood/Mintgram/refs/heads/main/bdgs.json) and refreshed automatically when opening profiles or pulling down on a profile header.
+
+<details>
+<summary><b>JSON Schema Example</b></summary>
+
+```json
+[
+  {
+    "Name": "Creator",
+    "Description": "Создатель Mintgram",
+    "Owner": "someonestolemyfood",
+    "Image": "https://example.com/badge.png"
+  }
+]
+```
+
+- **`Name`**: Badge title shown in the 3D BottomSheet
+- **`Description`**: Supporting text shown below the title
+- **`Owner`**: Username (with or without `@`) or numeric Telegram User ID
+- **`Image`**: Direct image URL (rendered circularly with `6dp` spacing when multiple badges exist)
+
+</details>
+
+---
+
+## Built-in Plugin Commands
+
+| Command | Output |
+| :--- | :--- |
+| `.shrug` | `¯\_(ツ)_/¯` |
+| `.lenny` | `( ͡° ͜ʖ ͡°)` |
+| `.tableflip` | `(╯°□°）╯︵ ┻━┻` |
+| `.unflip` | `┬─┬ノ( º _ ºノ)` |
+| `.reverse <text>` | Reverses `<text>` |
+| `.mock <text>` | `mOcKiNg TeXt` |
+| `.owo <text>` | `UwU`-styled `<text>` |
+
+---
+
+## Building from Source
+
+> [!NOTE]
+> API keys are intentionally excluded from Git and read from `local.properties` (gitignored).
+
+1. Obtain your `api_id` and `api_hash` at [my.telegram.org](https://my.telegram.org).
+2. Add them to `local.properties` in the project root:
+   ```properties
+   sdk.dir=/path/to/Android/Sdk
+   APP_ID=YOUR_API_ID
+   APP_HASH=YOUR_API_HASH
    ```
-   In case you forgot the `--recursive` flag, change to the `Telegram` directory and run:
+3. Build the release APK with JDK 21:
    ```bash
-   git submodule init && git submodule update --init --recursive --depth=1
+   ./gradlew :TMessagesProj_App:assembleAfatRelease
    ```
-2. Copy your release.keystore into TMessagesProj/config
-3. Fill out RELEASE_KEY_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_STORE_PASSWORD in gradle.properties to access your  release.keystore
-4.  Go to https://console.firebase.google.com/, create two android apps with application IDs org.telegram.messenger and org.telegram.messenger.beta, turn on firebase messaging and download google-services.json, which should be copied to the same folder as TMessagesProj.
-5. Open the project in the Studio (note that it should be opened, NOT imported).
-6. Fill out values in TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java – there’s a link for each of the variables showing where and which data to obtain.
-7. You are ready to compile Telegram.
 
-### Localization
+---
 
-We moved all translations to https://translations.telegram.org/en/android/. Please use it.
+<div align="center">
+  <sub>Licensed under GNU GPL v2 or later • Based on Telegram for Android</sub>
+</div>
