@@ -102,6 +102,7 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int atmosphereDividerRow;
 
     private int pluginsHeaderRow;
+    private int pluginsSystemEnabledRow;
     private int iconPackSelectRow;
     private int iconPackImportRow;
     private int importPluginRow;
@@ -180,6 +181,7 @@ public class MintgramSettingsActivity extends BaseFragment {
         atmosphereDividerRow = rowCount++;
 
         pluginsHeaderRow = rowCount++;
+        pluginsSystemEnabledRow = rowCount++;
         iconPackSelectRow = rowCount++;
         iconPackImportRow = rowCount++;
         importPluginRow = rowCount++;
@@ -472,6 +474,10 @@ public class MintgramSettingsActivity extends BaseFragment {
                     listAdapter.notifyItemChanged(atmosphereWeatherInfoRow);
                     BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Погода: " + org.telegram.messenger.MintgramAtmosphere.getWeatherSummary()).show();
                 });
+            } else if (position == pluginsSystemEnabledRow) {
+                boolean next = !MintgramConfig.pluginsSystemEnabled;
+                MintgramPlugins.setPluginsSystemEnabled(next);
+                ((TextCheckCell) view).setChecked(next);
             } else if (position == iconPackSelectRow) {
                 java.util.List<org.telegram.messenger.MintgramIconPacks.IconPackInfo> packs = org.telegram.messenger.MintgramIconPacks.getPacks();
                 java.util.List<String> labels = new java.util.ArrayList<>();
@@ -759,6 +765,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == richPresenceMusicRow) cell.setTextAndCheck("Отслеживать музыку", MintgramConfig.richPresenceMusic, true);
                 else if (position == richPresenceSyncBioRow) cell.setTextAndCheck("Транслировать трек в «О себе» (Bio)", MintgramConfig.richPresenceSyncBio, true);
                 else if (position == atmosphereAutoWeatherRow) cell.setTextAndCheck("Атмосфера по погоде (Авто)", org.telegram.messenger.MintgramAtmosphere.isAutoWeather(), true);
+                else if (position == pluginsSystemEnabledRow) cell.setTextAndCheck("Система плагинов", MintgramConfig.pluginsSystemEnabled, true);
                 else if (position >= pluginsStartRow && position < pluginsEndRow) {
                     MintgramPlugins.PluginInfo info = plugins.get(position - pluginsStartRow);
                     String sub = info.description == null ? "" : info.description;

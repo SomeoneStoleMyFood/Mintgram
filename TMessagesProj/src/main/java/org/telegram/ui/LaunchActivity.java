@@ -7341,6 +7341,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         org.telegram.messenger.MintgramRichPresence.init();
         org.telegram.messenger.MintgramAtmosphere.init();
         org.telegram.messenger.MintgramPlugins.init();
+        AndroidUtilities.runOnUIThread(() -> org.telegram.messenger.MintgramPlugins.checkAndShowCrashDialog(this), 800);
         org.telegram.messenger.MintgramUpdater.checkOnStartup(this);
 
         if (MessagesController.getInstance(currentAccount).hasSetupEmailSuggestion()) {

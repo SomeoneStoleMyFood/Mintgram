@@ -34,6 +34,7 @@ public class MintgramConfig {
     public static boolean disableProximitySensor;
     public static boolean disableArchiveSwipe;
     public static boolean keepScreenOnInChat;
+    public static boolean pluginsSystemEnabled = true;
 
     public static boolean richPresenceEnabled;
     public static boolean richPresenceMusic;
@@ -78,6 +79,7 @@ public class MintgramConfig {
             disableProximitySensor = p.getBoolean("disableProximitySensor", false);
             disableArchiveSwipe = p.getBoolean("disableArchiveSwipe", false);
             keepScreenOnInChat = p.getBoolean("keepScreenOnInChat", false);
+            pluginsSystemEnabled = p.getBoolean("pluginsSystemEnabled", true);
 
             richPresenceEnabled = p.getBoolean("richPresenceEnabled", true);
             richPresenceMusic = p.getBoolean("richPresenceMusic", true);
@@ -130,6 +132,7 @@ public class MintgramConfig {
             case "disableProximitySensor": disableProximitySensor = val; break;
             case "disableArchiveSwipe": disableArchiveSwipe = val; break;
             case "keepScreenOnInChat": keepScreenOnInChat = val; break;
+            case "pluginsSystemEnabled": pluginsSystemEnabled = val; break;
             case "richPresenceEnabled": richPresenceEnabled = val; break;
             case "richPresenceMusic": richPresenceMusic = val; break;
             case "richPresenceSyncBio": richPresenceSyncBio = val; break;

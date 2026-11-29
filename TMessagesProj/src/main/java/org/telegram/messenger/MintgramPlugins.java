@@ -59,6 +59,8 @@ public class MintgramPlugins {
     private static final String PREFS = "mintgram_plugins";
     private static final Pattern META_PATTERN = Pattern.compile("__(id|name|description|author|version)__\\s*=\\s*[\"']([^\"']*)[\"']");
     private static boolean pythonInitialized = false;
+    private static boolean crashHandlerInstalled = false;
+    private static volatile String currentActivePlugin = null;
     private static final StringBuilder LOG_BUFFER = new StringBuilder();
 
     public static synchronized void appendLog(String msg) {
@@ -100,8 +102,79 @@ public class MintgramPlugins {
         });
     }
 
+    private static synchronized void installCrashHandler() {
+        if (crashHandlerInstalled) {
+            return;
+        }
+        crashHandlerInstalled = true;
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try {
+                if (ApplicationLoader.applicationContext != null) {
+                    String trace = android.util.Log.getStackTraceString(e);
+                    String active = currentActivePlugin;
+                    boolean pluginRelated = !TextUtils.isEmpty(active)
+                            || (trace != null && (trace.contains("MintgramPlugins")
+                            || trace.contains("com.chaquo.python")
+                            || trace.contains("top.canyie.pine")
+                            || trace.contains("de.robv.android.xposed")
+                            || trace.contains("CpbNative")
+                            || trace.contains("plugin_loader")
+                            || trace.contains("base_plugin")));
+                    if (pluginRelated) {
+                        String culprit = !TextUtils.isEmpty(active) ? active : "Неизвестный плагин";
+                        ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                                .edit().putString("crashedPluginName", culprit).commit();
+                        ApplicationLoader.applicationContext.getSharedPreferences("mintgram_config", Context.MODE_PRIVATE)
+                                .edit().putBoolean("pluginsSystemEnabled", false).commit();
+                        MintgramConfig.pluginsSystemEnabled = false;
+                    }
+                }
+            } catch (Throwable ignore) {
+            }
+            if (prev != null) {
+                prev.uncaughtException(t, e);
+            }
+        });
+    }
+
+    public static void checkAndShowCrashDialog(Activity activity) {
+        if (activity == null || ApplicationLoader.applicationContext == null) {
+            return;
+        }
+        SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String crashed = prefs.getString("crashedPluginName", "");
+        if (TextUtils.isEmpty(crashed)) {
+            return;
+        }
+        prefs.edit().remove("crashedPluginName").apply();
+        new AlertDialog.Builder(activity)
+                .setTitle("Система плагинов отключена")
+                .setMessage("Приложение аварийно завершилось из-за плагина: " + crashed + ".\n\nДля диагностики система плагинов автоматически отключена. Вы можете удалить или отключить проблемный плагин и снова включить систему в настройках Mintgram.")
+                .setPositiveButton("Понятно", null)
+                .show();
+    }
+
+    public static void setPluginsSystemEnabled(boolean enabled) {
+        MintgramConfig.setBool("pluginsSystemEnabled", enabled);
+        if (!enabled) {
+            for (PluginInfo p : getPlugins()) {
+                unloadSinglePlugin(p.id);
+            }
+            appendLog("Система плагинов отключена");
+        } else {
+            pythonInitialized = false;
+            init();
+        }
+    }
+
     public static synchronized void init() {
-        if (ApplicationLoader.applicationContext == null || pythonInitialized) {
+        if (ApplicationLoader.applicationContext == null) {
+            return;
+        }
+        installCrashHandler();
+        MintgramConfig.ensureLoaded();
+        if (!MintgramConfig.pluginsSystemEnabled || pythonInitialized) {
             return;
         }
         try {
@@ -115,25 +188,31 @@ public class MintgramPlugins {
             PyObject loader = Python.getInstance().getModule("plugin_loader");
             for (PluginInfo info : getPlugins()) {
                 if (info.enabled) {
+                    currentActivePlugin = info.name + " (" + info.id + ")";
                     File f = new File(getPluginsDir(), info.fileName);
                     loader.callAttr("load_plugin", info.id, f.getAbsolutePath());
+                    currentActivePlugin = null;
                 }
             }
         } catch (Throwable e) {
+            currentActivePlugin = null;
             appendLog("Plugin init error: " + e.toString());
             FileLog.e(e);
         }
     }
 
     public static void loadSinglePlugin(PluginInfo info) {
-        if (info == null) return;
+        if (info == null || !MintgramConfig.pluginsSystemEnabled) return;
         try {
             init();
             File f = new File(getPluginsDir(), info.fileName);
             if (f.exists() && Python.isStarted()) {
+                currentActivePlugin = info.name + " (" + info.id + ")";
                 Python.getInstance().getModule("plugin_loader").callAttr("load_plugin", info.id, f.getAbsolutePath());
+                currentActivePlugin = null;
             }
         } catch (Throwable e) {
+            currentActivePlugin = null;
             appendLog("Load plugin error (" + info.id + "): " + e.toString());
             FileLog.e(e);
         }
