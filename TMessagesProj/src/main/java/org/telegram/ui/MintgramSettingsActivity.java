@@ -52,6 +52,7 @@ public class MintgramSettingsActivity extends BaseFragment {
 
     private int messagesHeaderRow;
     private int saveDeletedRow;
+    private int saveEditedRow;
     private int messagesDividerRow;
 
     private int customHeaderRow;
@@ -107,6 +108,7 @@ public class MintgramSettingsActivity extends BaseFragment {
 
         messagesHeaderRow = rowCount++;
         saveDeletedRow = rowCount++;
+        saveEditedRow = rowCount++;
         messagesDividerRow = rowCount++;
 
         customHeaderRow = rowCount++;
@@ -183,6 +185,9 @@ public class MintgramSettingsActivity extends BaseFragment {
             } else if (position == saveDeletedRow) {
                 MintgramConfig.setBool("saveDeletedMessages", !MintgramConfig.saveDeletedMessages);
                 ((TextCheckCell) view).setChecked(MintgramConfig.saveDeletedMessages);
+            } else if (position == saveEditedRow) {
+                MintgramConfig.setBool("saveEditedMessages", !MintgramConfig.saveEditedMessages);
+                ((TextCheckCell) view).setChecked(MintgramConfig.saveEditedMessages);
             } else if (position == hidePhoneRow) {
                 MintgramConfig.setBool("hidePhoneNumber", !MintgramConfig.hidePhoneNumber);
                 ((TextCheckCell) view).setChecked(MintgramConfig.hidePhoneNumber);
@@ -384,7 +389,8 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == ghostTypingRow) cell.setTextAndCheck("Скрывать «печатает...»", MintgramConfig.ghostDontSendTyping, true);
                 else if (position == ghostOnlineRow) cell.setTextAndCheck("Всегда оффлайн", MintgramConfig.ghostDontSendOnline, true);
                 else if (position == ghostStoriesRow) cell.setTextAndCheck("Не отмечать просмотр историй", MintgramConfig.ghostDontReadStories, false);
-                else if (position == saveDeletedRow) cell.setTextAndCheck("Сохранять удалённые сообщения", MintgramConfig.saveDeletedMessages, false);
+                else if (position == saveDeletedRow) cell.setTextAndCheck("Сохранять удалённые сообщения", MintgramConfig.saveDeletedMessages, true);
+                else if (position == saveEditedRow) cell.setTextAndCheck("Сохранять историю изменений", MintgramConfig.saveEditedMessages, false);
                 else if (position == hidePhoneRow) cell.setTextAndCheck("Скрыть номер телефона", MintgramConfig.hidePhoneNumber, true);
                 else if (position == hideStoriesRow) cell.setTextAndCheck("Скрыть истории", MintgramConfig.hideStories, true);
                 else if (position == showSecondsRow) cell.setTextAndCheck("Секунды во времени сообщений", MintgramConfig.showSecondsInTime, true);

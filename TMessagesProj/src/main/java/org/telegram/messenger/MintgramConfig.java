@@ -19,6 +19,7 @@ public class MintgramConfig {
     public static boolean ghostDontReadStories;
 
     public static boolean saveDeletedMessages;
+    public static boolean saveEditedMessages;
     public static boolean hidePhoneNumber;
     public static boolean hideStories;
     public static boolean showSecondsInTime;
@@ -52,6 +53,7 @@ public class MintgramConfig {
             ghostDontReadStories = p.getBoolean("ghostDontReadStories", true);
 
             saveDeletedMessages = p.getBoolean("saveDeletedMessages", true);
+            saveEditedMessages = p.getBoolean("saveEditedMessages", true);
             hidePhoneNumber = p.getBoolean("hidePhoneNumber", false);
             hideStories = p.getBoolean("hideStories", false);
             showSecondsInTime = p.getBoolean("showSecondsInTime", false);
@@ -93,6 +95,7 @@ public class MintgramConfig {
             case "ghostDontSendOnline": ghostDontSendOnline = val; break;
             case "ghostDontReadStories": ghostDontReadStories = val; break;
             case "saveDeletedMessages": saveDeletedMessages = val; break;
+            case "saveEditedMessages": saveEditedMessages = val; break;
             case "hidePhoneNumber": hidePhoneNumber = val; break;
             case "hideStories": hideStories = val; break;
             case "showSecondsInTime": showSecondsInTime = val; break;
@@ -164,5 +167,64 @@ public class MintgramConfig {
         }
         long key = (dialogId << 24) ^ (msgId & 0xFFFFFFL);
         return deletedMessageIds.contains(key);
+    }
+
+    public static boolean isSaveEditedEnabled() {
+        ensureLoaded();
+        return saveEditedMessages;
+    }
+
+    public static void recordEditedMessage(long dialogId, int msgId, String oldText, int oldDate) {
+        if (android.text.TextUtils.isEmpty(oldText) || ApplicationLoader.applicationContext == null) {
+            return;
+        }
+        try {
+            SharedPreferences p = ApplicationLoader.applicationContext.getSharedPreferences("mintgram_edits", Context.MODE_PRIVATE);
+            String key = "edit_" + dialogId + "_" + msgId;
+            org.json.JSONArray arr = new org.json.JSONArray(p.getString(key, "[]"));
+            if (arr.length() > 0) {
+                org.json.JSONObject last = arr.optJSONObject(arr.length() - 1);
+                if (last != null && oldText.equals(last.optString("t"))) {
+                    return;
+                }
+            }
+            org.json.JSONObject entry = new org.json.JSONObject();
+            entry.put("t", oldText);
+            entry.put("d", oldDate);
+            arr.put(entry);
+            p.edit().putString(key, arr.toString()).apply();
+        } catch (Throwable ignore) {
+        }
+    }
+
+    public static boolean hasEditHistory(long dialogId, int msgId) {
+        ensureLoaded();
+        if (!saveEditedMessages || ApplicationLoader.applicationContext == null) {
+            return false;
+        }
+        SharedPreferences p = ApplicationLoader.applicationContext.getSharedPreferences("mintgram_edits", Context.MODE_PRIVATE);
+        return p.contains("edit_" + dialogId + "_" + msgId);
+    }
+
+    public static java.util.List<String> getEditHistory(long dialogId, int msgId) {
+        java.util.List<String> list = new java.util.ArrayList<>();
+        if (ApplicationLoader.applicationContext == null) {
+            return list;
+        }
+        try {
+            SharedPreferences p = ApplicationLoader.applicationContext.getSharedPreferences("mintgram_edits", Context.MODE_PRIVATE);
+            org.json.JSONArray arr = new org.json.JSONArray(p.getString("edit_" + dialogId + "_" + msgId, "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONObject obj = arr.optJSONObject(i);
+                if (obj != null) {
+                    String t = obj.optString("t", "");
+                    long d = obj.optLong("d", 0);
+                    String timeStr = d > 0 ? LocaleController.getInstance().getFormatterDay().format(d * 1000L) : "";
+                    list.add((timeStr.isEmpty() ? "" : "[" + timeStr + "] ") + t);
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        return list;
     }
 }

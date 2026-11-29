@@ -1263,6 +1263,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_CALL_AGAIN = 18;
     public final static int OPTION_RATE_CALL = 19;
     public final static int OPTION_ADD_STICKER_TO_FAVORITES = 20;
+    public final static int OPTION_EDIT_HISTORY = 999;
     public final static int OPTION_DELETE_STICKER_FROM_FAVORITES = 21;
     public final static int OPTION_COPY_LINK = 22;
     public final static int OPTION_REPORT_CHAT = 23;
@@ -34361,6 +34362,27 @@ public class ChatActivity extends BaseFragment implements
                 presentFragment(fragment);
                 break;
             }
+            case OPTION_EDIT_HISTORY: {
+                java.util.List<String> hist = org.telegram.messenger.MintgramConfig.getEditHistory(selectedObject.getDialogId(), selectedObject.getId());
+                if (!hist.isEmpty() && getParentActivity() != null) {
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < hist.size(); i++) {
+                        if (i > 0) sb.append("\n\n");
+                        sb.append(hist.get(i));
+                    }
+                    String full = sb.toString();
+                    new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                            .setTitle("История изменений")
+                            .setMessage(full)
+                            .setNeutralButton("Копировать", (d, w) -> {
+                                AndroidUtilities.addToClipboard(full);
+                                BulletinFactory.of(this).createCopyBulletin("История скопирована").show();
+                            })
+                            .setPositiveButton("OK", null)
+                            .show();
+                }
+                break;
+            }
             case OPTION_COPY: {
                 final TL_iv.RichMessage copyRichMessage = selectedObject.messageOwner != null ? selectedObject.messageOwner.rich_message : null;
                 if (selectedObject.isDice()) {
@@ -47011,6 +47033,11 @@ public class ChatActivity extends BaseFragment implements
                     items.add(LocaleController.getString(R.string.Copy));
                     options.add(OPTION_COPY);
                     icons.add(R.drawable.msg_copy);
+                }
+                if (org.telegram.messenger.MintgramConfig.hasEditHistory(selectedObject.getDialogId(), selectedObject.getId())) {
+                    items.add("История изменений");
+                    options.add(OPTION_EDIT_HISTORY);
+                    icons.add(R.drawable.msg_edit);
                 }
                 if (!isThreadChat() && chatMode != MODE_SCHEDULED && currentChat != null && primaryMessage != null && (currentChat.has_link || primaryMessage.hasReplies()) && currentChat.megagroup && primaryMessage.canViewThread()) {
                     if (primaryMessage.hasReplies()) {

@@ -19598,6 +19598,13 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 });
 
+                if (MintgramConfig.isSaveEditedEnabled()) {
+                    TLRPC.Message prevMsg = getMessagesStorage().getMessage(message.dialog_id, message.id);
+                    if (prevMsg != null && !TextUtils.isEmpty(prevMsg.message) && !prevMsg.message.equals(message.message)) {
+                        MintgramConfig.recordEditedMessage(message.dialog_id, message.id, prevMsg.message, prevMsg.edit_date > 0 ? prevMsg.edit_date : prevMsg.date);
+                    }
+                }
+
                 boolean isDialogCreated = createdDialogIds.contains(message.dialog_id);
                 MessageObject obj = new MessageObject(currentAccount, message, usersDict, chatsDict, isDialogCreated, isDialogCreated);
                 getTranslateController().invalidateTranslation(obj);

@@ -11,6 +11,7 @@ import android.text.TextUtils;
 
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_account;
 
 public class MintgramRichPresence {
 
@@ -150,7 +151,7 @@ public class MintgramRichPresence {
     }
 
     private static void updateBio(int currentAccount, String bio) {
-        TLRPC.TL_account_updateProfile req = new TLRPC.TL_account_updateProfile();
+        TL_account.updateProfile req = new TL_account.updateProfile();
         req.flags = 4;
         req.about = bio == null ? "" : bio;
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> {
