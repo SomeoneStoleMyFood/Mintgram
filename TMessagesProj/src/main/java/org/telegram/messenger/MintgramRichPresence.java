@@ -206,16 +206,39 @@ public class MintgramRichPresence {
                 topRow.addView(iconView, LayoutHelper.createLinear(48, 48, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
             }
         } else {
-            TextView iconView = new TextView(context);
-            String customIcon = TextUtils.isEmpty(MintgramConfig.richPresenceIcon) ? "⚡" : MintgramConfig.richPresenceIcon;
-            iconView.setText(customIcon);
-            iconView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
-            iconView.setGravity(Gravity.CENTER);
-            GradientDrawable pillBg = new GradientDrawable();
-            pillBg.setShape(GradientDrawable.OVAL);
-            pillBg.setColor(Theme.multAlpha(accent, 0.14f));
-            iconView.setBackground(pillBg);
-            topRow.addView(iconView, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+            boolean drewCustomImg = false;
+            if (!TextUtils.isEmpty(MintgramConfig.richPresenceIconPath)) {
+                java.io.File imgFile = new java.io.File(MintgramConfig.richPresenceIconPath);
+                if (imgFile.exists()) {
+                    Bitmap bmp = android.graphics.BitmapFactory.decodeFile(imgFile.getAbsolutePath());
+                    if (bmp != null) {
+                        ImageView imgView = new ImageView(context);
+                        imgView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        imgView.setImageBitmap(bmp);
+                        imgView.setClipToOutline(true);
+                        imgView.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                            @Override
+                            public void getOutline(View view, android.graphics.Outline outline) {
+                                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+                            }
+                        });
+                        topRow.addView(imgView, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+                        drewCustomImg = true;
+                    }
+                }
+            }
+            if (!drewCustomImg) {
+                TextView iconView = new TextView(context);
+                String customIcon = TextUtils.isEmpty(MintgramConfig.richPresenceIcon) ? "⚡" : MintgramConfig.richPresenceIcon;
+                iconView.setText(customIcon);
+                iconView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+                iconView.setGravity(Gravity.CENTER);
+                GradientDrawable pillBg = new GradientDrawable();
+                pillBg.setShape(GradientDrawable.OVAL);
+                pillBg.setColor(Theme.multAlpha(accent, 0.14f));
+                iconView.setBackground(pillBg);
+                topRow.addView(iconView, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+            }
         }
 
         LinearLayout textCol = new LinearLayout(context);

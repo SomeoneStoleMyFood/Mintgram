@@ -37,6 +37,7 @@ public class MintgramConfig {
     public static String richPresenceCustomText = "";
     public static String richPresenceDescription = "";
     public static String richPresenceIcon = "⚡";
+    public static String richPresenceIconPath = "";
 
     private static final Set<Long> deletedMessageIds = ConcurrentHashMap.newKeySet();
     private static boolean loaded = false;
@@ -73,6 +74,7 @@ public class MintgramConfig {
             richPresenceCustomText = p.getString("richPresenceCustomText", "");
             richPresenceDescription = p.getString("richPresenceDescription", "На связи");
             richPresenceIcon = p.getString("richPresenceIcon", "⚡");
+            richPresenceIconPath = p.getString("richPresenceIconPath", "");
 
             Set<String> savedDeleted = p.getStringSet("deletedMessageIds", Collections.emptySet());
             for (String s : savedDeleted) {
@@ -125,6 +127,8 @@ public class MintgramConfig {
             richPresenceDescription = safe;
         } else if ("richPresenceIcon".equals(key)) {
             richPresenceIcon = safe;
+        } else if ("richPresenceIconPath".equals(key)) {
+            richPresenceIconPath = safe;
         }
     }
 

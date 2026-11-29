@@ -7207,6 +7207,44 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     View feedbackView;
 
+    private android.content.res.Resources mintgramWrappedResources;
+
+    @Override
+    public android.content.res.Resources getResources() {
+        android.content.res.Resources base = super.getResources();
+        if (base == null) {
+            return null;
+        }
+        if (mintgramWrappedResources == null) {
+            mintgramWrappedResources = new android.content.res.Resources(base.getAssets(), base.getDisplayMetrics(), base.getConfiguration()) {
+                @Override
+                public android.graphics.drawable.Drawable getDrawable(int id) throws NotFoundException {
+                    android.graphics.drawable.Drawable d = org.telegram.messenger.MintgramIconPacks.getOverrideDrawable(base, id);
+                    return d != null ? d : base.getDrawable(id);
+                }
+
+                @Override
+                public android.graphics.drawable.Drawable getDrawable(int id, Theme theme) throws NotFoundException {
+                    android.graphics.drawable.Drawable d = org.telegram.messenger.MintgramIconPacks.getOverrideDrawable(base, id);
+                    return d != null ? d : base.getDrawable(id, theme);
+                }
+
+                @Override
+                public android.graphics.drawable.Drawable getDrawableForDensity(int id, int density) throws NotFoundException {
+                    android.graphics.drawable.Drawable d = org.telegram.messenger.MintgramIconPacks.getOverrideDrawable(base, id);
+                    return d != null ? d : base.getDrawableForDensity(id, density);
+                }
+
+                @Override
+                public android.graphics.drawable.Drawable getDrawableForDensity(int id, int density, Theme theme) {
+                    android.graphics.drawable.Drawable d = org.telegram.messenger.MintgramIconPacks.getOverrideDrawable(base, id);
+                    return d != null ? d : base.getDrawableForDensity(id, density, theme);
+                }
+            };
+        }
+        return mintgramWrappedResources;
+    }
+
     @Override
     protected void onResume() {
         super.onResume();

@@ -37,6 +37,8 @@ import java.util.List;
 public class MintgramSettingsActivity extends BaseFragment {
 
     private static final int REQUEST_PICK_PLUGIN = 4912;
+    private static final int REQUEST_PICK_RPC_ICON = 4913;
+    private static final int REQUEST_PICK_ICON_PACK = 4914;
 
     private RecyclerListView listView;
     private ListAdapter listAdapter;
@@ -93,6 +95,8 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int atmosphereDividerRow;
 
     private int pluginsHeaderRow;
+    private int iconPackSelectRow;
+    private int iconPackImportRow;
     private int importPluginRow;
     private int pluginLogsRow;
     private int pluginsStartRow;
@@ -162,6 +166,8 @@ public class MintgramSettingsActivity extends BaseFragment {
         atmosphereDividerRow = rowCount++;
 
         pluginsHeaderRow = rowCount++;
+        iconPackSelectRow = rowCount++;
+        iconPackImportRow = rowCount++;
         importPluginRow = rowCount++;
         pluginLogsRow = rowCount++;
         pluginsStartRow = rowCount;
@@ -298,22 +304,40 @@ public class MintgramSettingsActivity extends BaseFragment {
                         .setNegativeButton("Отмена", null)
                         .show();
             } else if (position == richPresenceIconRow) {
-                android.widget.EditText edit = new android.widget.EditText(context);
-                edit.setText(MintgramConfig.richPresenceIcon);
-                edit.setHint("Например: ⚡ или 🎮");
-                edit.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-                int pad = AndroidUtilities.dp(20);
-                android.widget.LinearLayout wrap = new android.widget.LinearLayout(context);
-                wrap.setPadding(pad, AndroidUtilities.dp(8), pad, 0);
-                wrap.addView(edit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                CharSequence[] opts = {"Выбрать картинку", "Задать эмодзи / символ", "Сбросить"};
                 new AlertDialog.Builder(context)
                         .setTitle("Иконка Rich Presence")
-                        .setView(wrap)
-                        .setPositiveButton("Сохранить", (d, w) -> {
-                            MintgramConfig.setString("richPresenceIcon", edit.getText().toString().trim());
-                            listAdapter.notifyItemChanged(richPresenceIconRow);
+                        .setItems(opts, (d, which) -> {
+                            if (which == 0) {
+                                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                                intent.setType("image/*");
+                                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                                startActivityForResult(Intent.createChooser(intent, "Выберите иконку"), REQUEST_PICK_RPC_ICON);
+                            } else if (which == 1) {
+                                android.widget.EditText edit = new android.widget.EditText(context);
+                                edit.setText(MintgramConfig.richPresenceIcon);
+                                edit.setHint("Например: ⚡ или 🎮");
+                                edit.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                                int pad = AndroidUtilities.dp(20);
+                                android.widget.LinearLayout wrap = new android.widget.LinearLayout(context);
+                                wrap.setPadding(pad, AndroidUtilities.dp(8), pad, 0);
+                                wrap.addView(edit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                                new AlertDialog.Builder(context)
+                                        .setTitle("Эмодзи / символ")
+                                        .setView(wrap)
+                                        .setPositiveButton("Сохранить", (d2, w2) -> {
+                                            MintgramConfig.setString("richPresenceIconPath", "");
+                                            MintgramConfig.setString("richPresenceIcon", edit.getText().toString().trim());
+                                            listAdapter.notifyItemChanged(richPresenceIconRow);
+                                        })
+                                        .setNegativeButton("Отмена", null)
+                                        .show();
+                            } else {
+                                MintgramConfig.setString("richPresenceIconPath", "");
+                                MintgramConfig.setString("richPresenceIcon", "⚡");
+                                listAdapter.notifyItemChanged(richPresenceIconRow);
+                            }
                         })
-                        .setNegativeButton("Отмена", null)
                         .show();
             } else if (position == atmosphereEffectRow) {
                 CharSequence[] items = {"Выкл", "Дождь", "Снег", "Листья", "Дым / Туман", "Светлячки", "Звёзды", "Сакура"};
@@ -390,6 +414,29 @@ public class MintgramSettingsActivity extends BaseFragment {
                     listAdapter.notifyItemChanged(atmosphereWeatherInfoRow);
                     BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Погода: " + org.telegram.messenger.MintgramAtmosphere.getWeatherSummary()).show();
                 });
+            } else if (position == iconPackSelectRow) {
+                java.util.List<org.telegram.messenger.MintgramIconPacks.IconPackInfo> packs = org.telegram.messenger.MintgramIconPacks.getPacks();
+                java.util.List<String> labels = new java.util.ArrayList<>();
+                java.util.List<String> ids = new java.util.ArrayList<>();
+                labels.add("Стандартные (Mintgram)");
+                ids.add("");
+                for (org.telegram.messenger.MintgramIconPacks.IconPackInfo p : packs) {
+                    labels.add(p.name + " (" + p.iconCount + " иконок)");
+                    ids.add(p.id);
+                }
+                new AlertDialog.Builder(context)
+                        .setTitle("Пакет иконок (.icons)")
+                        .setItems(labels.toArray(new CharSequence[0]), (d, which) -> {
+                            org.telegram.messenger.MintgramIconPacks.setActivePack(ids.get(which));
+                            listAdapter.notifyItemChanged(iconPackSelectRow);
+                            BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Перезапустите клиент для применения иконок").show();
+                        })
+                        .show();
+            } else if (position == iconPackImportRow) {
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.setType("*/*");
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                startActivityForResult(Intent.createChooser(intent, "Выберите .icons"), REQUEST_PICK_ICON_PACK);
             } else if (position == importPluginRow) {
                 Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                 intent.setType("*/*");
@@ -445,6 +492,51 @@ public class MintgramSettingsActivity extends BaseFragment {
 
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQUEST_PICK_ICON_PACK && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            try (InputStream is = getParentActivity().getContentResolver().openInputStream(uri)) {
+                if (is != null) {
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = is.read(buf)) != -1) {
+                        bos.write(buf, 0, n);
+                    }
+                    String name = uri.getLastPathSegment();
+                    if (name == null || !name.toLowerCase().endsWith(".icons")) {
+                        name = "pack_" + System.currentTimeMillis() + ".icons";
+                    }
+                    if (org.telegram.messenger.MintgramIconPacks.importIconPack(name, bos.toByteArray())) {
+                        listAdapter.notifyItemChanged(iconPackSelectRow);
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Пакет .icons установлен! Перезапустите клиент").show();
+                    } else {
+                        BulletinFactory.of(this).createErrorBulletin("Не удалось прочитать .icons").show();
+                    }
+                }
+            } catch (Throwable ignore) {
+            }
+            return;
+        }
+        if (requestCode == REQUEST_PICK_RPC_ICON && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            try (InputStream is = getParentActivity().getContentResolver().openInputStream(uri)) {
+                if (is != null) {
+                    java.io.File outFile = new java.io.File(org.telegram.messenger.ApplicationLoader.getFilesDirFixed(), "rpc_custom_icon.png");
+                    try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile)) {
+                        byte[] buf = new byte[4096];
+                        int n;
+                        while ((n = is.read(buf)) != -1) {
+                            fos.write(buf, 0, n);
+                        }
+                    }
+                    MintgramConfig.setString("richPresenceIconPath", outFile.getAbsolutePath());
+                    listAdapter.notifyItemChanged(richPresenceIconRow);
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Иконка обновлена").show();
+                }
+            } catch (Throwable ignore) {
+            }
+            return;
+        }
         if (requestCode == REQUEST_PICK_PLUGIN && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
             try (InputStream is = getParentActivity().getContentResolver().openInputStream(uri)) {
@@ -495,7 +587,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 return 0;
             } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow || position == richPresenceDividerRow || position == atmosphereDividerRow) {
                 return 3;
-            } else if (position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == importPluginRow || position == pluginLogsRow) {
+            } else if (position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
                 return 2;
             }
             return 1;
@@ -576,7 +668,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                     String val = android.text.TextUtils.isEmpty(MintgramConfig.richPresenceDescription) ? "На связи" : MintgramConfig.richPresenceDescription;
                     cell.setTextAndValueAndIcon("Описание (Description)", val, R.drawable.msg_info, true);
                 } else if (position == richPresenceIconRow) {
-                    String val = android.text.TextUtils.isEmpty(MintgramConfig.richPresenceIcon) ? "⚡" : MintgramConfig.richPresenceIcon;
+                    String val = !android.text.TextUtils.isEmpty(MintgramConfig.richPresenceIconPath) ? "Картинка выбрана" : (android.text.TextUtils.isEmpty(MintgramConfig.richPresenceIcon) ? "⚡" : MintgramConfig.richPresenceIcon);
                     cell.setTextAndValueAndIcon("Иконка статуса", val, R.drawable.msg_sticker, false);
                 } else if (position == atmosphereEffectRow) {
                     cell.setTextAndValueAndIcon("Частицы и эффекты", org.telegram.messenger.MintgramAtmosphere.getEffectName(org.telegram.messenger.MintgramAtmosphere.getEffect()), R.drawable.msg_theme, true);
@@ -590,6 +682,11 @@ public class MintgramSettingsActivity extends BaseFragment {
                     cell.setTextAndValueAndIcon("Интенсивность", org.telegram.messenger.MintgramAtmosphere.getIntensityName(org.telegram.messenger.MintgramAtmosphere.getIntensity()), R.drawable.msg_settings_old, true);
                 } else if (position == atmosphereWeatherInfoRow) {
                     cell.setTextAndValueAndIcon("Обновить погоду", org.telegram.messenger.MintgramAtmosphere.getWeatherSummary(), R.drawable.msg_retry, false);
+                } else if (position == iconPackSelectRow) {
+                    String active = org.telegram.messenger.MintgramIconPacks.getActivePackId();
+                    cell.setTextAndValueAndIcon("Пакет иконок (.icons)", android.text.TextUtils.isEmpty(active) ? "Стандартные" : active, R.drawable.msg_theme, true);
+                } else if (position == iconPackImportRow) {
+                    cell.setTextAndIcon("Импортировать .icons", R.drawable.msg_add, true);
                 } else if (position == importPluginRow) {
                     cell.setTextAndIcon("Импортировать .plugin", R.drawable.msg_add, true);
                 } else if (position == pluginLogsRow) {

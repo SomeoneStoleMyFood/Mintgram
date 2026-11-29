@@ -4366,6 +4366,10 @@ public class AndroidUtilities {
                 MintgramPlugins.openPluginInstallDialog(f, fileName, activity, resourcesProvider);
                 return true;
             }
+            if (MintgramIconPacks.isIconPackFile(fileName, f)) {
+                MintgramIconPacks.openIconPackInstallDialog(f, fileName, activity, resourcesProvider);
+                return true;
+            }
             String realMimeType = null;
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
