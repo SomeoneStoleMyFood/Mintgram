@@ -5578,6 +5578,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         Runnable refreshBadges = () -> {
             mintgramBadgesContainer.removeAllViews();
+            if (chatId != 0 || topicId != 0) {
+                mintgramBadgesContainer.setVisibility(View.GONE);
+                return;
+            }
             TLRPC.User badgeUser = userId != 0 ? getMessagesController().getUser(userId) : getUserConfig().getCurrentUser();
             if (badgeUser == null && (userId == 0 || userId == getUserConfig().getClientUserId())) {
                 badgeUser = getUserConfig().getCurrentUser();
