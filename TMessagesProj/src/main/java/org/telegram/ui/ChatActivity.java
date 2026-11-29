@@ -8106,11 +8106,11 @@ public class ChatActivity extends BaseFragment implements
         final android.widget.ScrollView mintgramCmdPopup = (chatActivityEnterView.getEditField() != null && contentView != null) ? new android.widget.ScrollView(context) : null;
         if (mintgramCmdPopup != null) {
             mintgramCmdPopup.setVisibility(View.GONE);
-            mintgramCmdPopup.setElevation(dp(8));
-            mintgramCmdPopup.setBackground(Theme.createRoundRectDrawable(dp(16), getThemedColor(Theme.key_dialogBackground)));
+            mintgramCmdPopup.setElevation(dp(4));
+            mintgramCmdPopup.setBackground(Theme.createRoundRectDrawable(dp(16), dp(16), 0, 0, getThemedColor(Theme.key_chat_messagePanelBackground)));
             final android.widget.LinearLayout cmdList = new android.widget.LinearLayout(context);
             cmdList.setOrientation(android.widget.LinearLayout.VERTICAL);
-            cmdList.setPadding(dp(8), dp(6), dp(8), dp(6));
+            cmdList.setPadding(dp(8), dp(6), dp(8), dp(12));
             mintgramCmdPopup.addView(cmdList, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
             final String[][] builtinCmds = {
@@ -8187,11 +8187,10 @@ public class ChatActivity extends BaseFragment implements
                         if (shown > 0) {
                             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mintgramCmdPopup.getLayoutParams();
                             lp.height = shown > 4 ? dp(220) : LayoutHelper.WRAP_CONTENT;
-                            int enterH = chatActivityEnterView.getMeasuredHeight() > 0 ? chatActivityEnterView.getMeasuredHeight() : dp(56);
-                            lp.bottomMargin = enterH + dp(16);
+                            int enterH = chatActivityEnterView.getMeasuredHeight() > 0 ? chatActivityEnterView.getMeasuredHeight() : dp(51);
+                            lp.bottomMargin = Math.max(dp(40), enterH - dp(10));
                             mintgramCmdPopup.setLayoutParams(lp);
                             mintgramCmdPopup.setVisibility(View.VISIBLE);
-                            mintgramCmdPopup.bringToFront();
                         } else {
                             mintgramCmdPopup.setVisibility(View.GONE);
                         }
@@ -8235,7 +8234,20 @@ public class ChatActivity extends BaseFragment implements
         contentView.addView(roundVideoRecordBackground, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         contentView.addView(chatInputViewsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         if (mintgramCmdPopup != null) {
-            chatInputViewsContainer.addView(mintgramCmdPopup, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT, 12, 0, 12, 72));
+            chatInputBubbleContainer.addView(mintgramCmdPopup, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT, 7, 0, 7, 44));
+            chatActivityEnterView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                if (mintgramCmdPopup.getVisibility() == View.VISIBLE) {
+                    int h = bottom - top;
+                    if (h > 0) {
+                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mintgramCmdPopup.getLayoutParams();
+                        int target = Math.max(dp(40), h - dp(10));
+                        if (lp.bottomMargin != target) {
+                            lp.bottomMargin = target;
+                            mintgramCmdPopup.setLayoutParams(lp);
+                        }
+                    }
+                }
+            });
         }
 
         if (chatMode != MODE_EDIT_BUSINESS_LINK) {
