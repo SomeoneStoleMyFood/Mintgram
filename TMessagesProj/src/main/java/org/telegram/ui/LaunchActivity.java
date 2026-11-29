@@ -470,6 +470,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         frameLayout.setClipToPadding(false);
         frameLayout.setClipChildren(false);
         setContentView(frameLayout);
+        addContentView(new org.telegram.ui.Components.MintgramAtmosphereOverlay(this), new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         rootAnimatedInsetsListener = new WindowAnimatedInsetsProvider(frameLayout);
         PipCoordinator.getInstance().onActivityCreate(this, createActivityVisibilityController(false));
 
@@ -7300,6 +7301,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             whenResumed = null;
         }
         org.telegram.messenger.MintgramRichPresence.init();
+        org.telegram.messenger.MintgramAtmosphere.init();
         org.telegram.messenger.MintgramPlugins.init();
         org.telegram.messenger.MintgramUpdater.checkOnStartup(this);
 

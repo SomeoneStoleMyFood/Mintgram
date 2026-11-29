@@ -80,6 +80,14 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int richPresenceCustomRow;
     private int richPresenceDividerRow;
 
+    private int atmosphereHeaderRow;
+    private int atmosphereEffectRow;
+    private int atmosphereLightingRow;
+    private int atmosphereIntensityRow;
+    private int atmosphereAutoWeatherRow;
+    private int atmosphereWeatherInfoRow;
+    private int atmosphereDividerRow;
+
     private int pluginsHeaderRow;
     private int importPluginRow;
     private int pluginsStartRow;
@@ -135,6 +143,14 @@ public class MintgramSettingsActivity extends BaseFragment {
         richPresenceSyncBioRow = rowCount++;
         richPresenceCustomRow = rowCount++;
         richPresenceDividerRow = rowCount++;
+
+        atmosphereHeaderRow = rowCount++;
+        atmosphereEffectRow = rowCount++;
+        atmosphereLightingRow = rowCount++;
+        atmosphereIntensityRow = rowCount++;
+        atmosphereAutoWeatherRow = rowCount++;
+        atmosphereWeatherInfoRow = rowCount++;
+        atmosphereDividerRow = rowCount++;
 
         pluginsHeaderRow = rowCount++;
         importPluginRow = rowCount++;
@@ -253,6 +269,51 @@ public class MintgramSettingsActivity extends BaseFragment {
                         })
                         .setNegativeButton("Отмена", null)
                         .show();
+            } else if (position == atmosphereEffectRow) {
+                CharSequence[] items = {"Выкл", "Дождь", "Снег", "Листья", "Дым / Туман", "Светлячки", "Звёзды", "Сакура"};
+                new AlertDialog.Builder(context)
+                        .setTitle("Эффект атмосферы")
+                        .setItems(items, (d, which) -> {
+                            org.telegram.messenger.MintgramAtmosphere.setAutoWeather(false);
+                            org.telegram.messenger.MintgramAtmosphere.setEffect(which);
+                            listAdapter.notifyItemChanged(atmosphereEffectRow);
+                            listAdapter.notifyItemChanged(atmosphereAutoWeatherRow);
+                        })
+                        .show();
+            } else if (position == atmosphereLightingRow) {
+                CharSequence[] items = {"Выкл", "Мятное сияние", "Тёплый закат", "Холодная ночь", "Неон / Киберпанк"};
+                new AlertDialog.Builder(context)
+                        .setTitle("Освещение")
+                        .setItems(items, (d, which) -> {
+                            org.telegram.messenger.MintgramAtmosphere.setLighting(which);
+                            listAdapter.notifyItemChanged(atmosphereLightingRow);
+                        })
+                        .show();
+            } else if (position == atmosphereIntensityRow) {
+                CharSequence[] items = {"Лёгкая", "Средняя", "Сильная"};
+                new AlertDialog.Builder(context)
+                        .setTitle("Интенсивность частиц")
+                        .setItems(items, (d, which) -> {
+                            org.telegram.messenger.MintgramAtmosphere.setIntensity(which);
+                            listAdapter.notifyItemChanged(atmosphereIntensityRow);
+                        })
+                        .show();
+            } else if (position == atmosphereAutoWeatherRow) {
+                boolean next = !org.telegram.messenger.MintgramAtmosphere.isAutoWeather();
+                org.telegram.messenger.MintgramAtmosphere.setAutoWeather(next);
+                ((TextCheckCell) view).setChecked(next);
+                if (next) {
+                    org.telegram.messenger.MintgramAtmosphere.fetchWeatherAsync(() -> {
+                        listAdapter.notifyItemChanged(atmosphereEffectRow);
+                        listAdapter.notifyItemChanged(atmosphereWeatherInfoRow);
+                    });
+                }
+            } else if (position == atmosphereWeatherInfoRow) {
+                org.telegram.messenger.MintgramAtmosphere.fetchWeatherAsync(() -> {
+                    listAdapter.notifyItemChanged(atmosphereEffectRow);
+                    listAdapter.notifyItemChanged(atmosphereWeatherInfoRow);
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Погода: " + org.telegram.messenger.MintgramAtmosphere.getWeatherSummary()).show();
+                });
             } else if (position == importPluginRow) {
                 Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                 intent.setType("*/*");
@@ -342,11 +403,11 @@ public class MintgramSettingsActivity extends BaseFragment {
 
         @Override
         public int getItemViewType(int position) {
-            if (position == ghostHeaderRow || position == messagesHeaderRow || position == customHeaderRow || position == badgesHeaderRow || position == richPresenceHeaderRow || position == pluginsHeaderRow) {
+            if (position == ghostHeaderRow || position == messagesHeaderRow || position == customHeaderRow || position == badgesHeaderRow || position == richPresenceHeaderRow || position == atmosphereHeaderRow || position == pluginsHeaderRow) {
                 return 0;
-            } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow || position == richPresenceDividerRow) {
+            } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow || position == richPresenceDividerRow || position == atmosphereDividerRow) {
                 return 3;
-            } else if (position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == importPluginRow) {
+            } else if (position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == importPluginRow) {
                 return 2;
             }
             return 1;
@@ -381,6 +442,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == customHeaderRow) cell.setText("Кастомизация");
                 else if (position == badgesHeaderRow) cell.setText("Бейджи Mintgram");
                 else if (position == richPresenceHeaderRow) cell.setText("Rich Presence");
+                else if (position == atmosphereHeaderRow) cell.setText("Атмосфера и погода");
                 else if (position == pluginsHeaderRow) cell.setText("Плагины (exteraGram .plugin)");
             } else if (type == 1) {
                 TextCheckCell cell = (TextCheckCell) holder.itemView;
@@ -404,6 +466,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == richPresenceEnabledRow) cell.setTextAndCheck("Показывать Rich Presence в профиле", MintgramConfig.richPresenceEnabled, true);
                 else if (position == richPresenceMusicRow) cell.setTextAndCheck("Отслеживать музыку", MintgramConfig.richPresenceMusic, true);
                 else if (position == richPresenceSyncBioRow) cell.setTextAndCheck("Транслировать трек в «О себе» (Bio)", MintgramConfig.richPresenceSyncBio, true);
+                else if (position == atmosphereAutoWeatherRow) cell.setTextAndCheck("Атмосфера по погоде (Авто)", org.telegram.messenger.MintgramAtmosphere.isAutoWeather(), true);
                 else if (position >= pluginsStartRow && position < pluginsEndRow) {
                     MintgramPlugins.PluginInfo info = plugins.get(position - pluginsStartRow);
                     String sub = info.description == null ? "" : info.description;
@@ -421,6 +484,14 @@ public class MintgramSettingsActivity extends BaseFragment {
                 } else if (position == richPresenceCustomRow) {
                     String val = android.text.TextUtils.isEmpty(MintgramConfig.richPresenceCustomText) ? "Не задан" : MintgramConfig.richPresenceCustomText;
                     cell.setTextAndValueAndIcon("Кастомный статус", val, R.drawable.msg_edit, false);
+                } else if (position == atmosphereEffectRow) {
+                    cell.setTextAndValueAndIcon("Частицы и эффекты", org.telegram.messenger.MintgramAtmosphere.getEffectName(org.telegram.messenger.MintgramAtmosphere.getEffect()), R.drawable.msg_theme, true);
+                } else if (position == atmosphereLightingRow) {
+                    cell.setTextAndValueAndIcon("Освещение / Подсветка", org.telegram.messenger.MintgramAtmosphere.getLightingName(org.telegram.messenger.MintgramAtmosphere.getLighting()), R.drawable.msg_colors, true);
+                } else if (position == atmosphereIntensityRow) {
+                    cell.setTextAndValueAndIcon("Интенсивность", org.telegram.messenger.MintgramAtmosphere.getIntensityName(org.telegram.messenger.MintgramAtmosphere.getIntensity()), R.drawable.msg_settings_old, true);
+                } else if (position == atmosphereWeatherInfoRow) {
+                    cell.setTextAndValueAndIcon("Обновить погоду", org.telegram.messenger.MintgramAtmosphere.getWeatherSummary(), R.drawable.msg_retry, false);
                 } else if (position == importPluginRow) {
                     cell.setTextAndIcon("Импортировать .plugin", R.drawable.msg_add, !plugins.isEmpty());
                 }

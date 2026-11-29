@@ -5,13 +5,21 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.os.Build;
 import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.LayoutHelper;
 
 public class MintgramRichPresence {
 
@@ -73,7 +81,7 @@ public class MintgramRichPresence {
             return false;
         }
         MessageObject playingMsg = MediaController.getInstance().getPlayingMessageObject();
-        if (playingMsg != null && !MediaController.getInstance().isMessagePaused() && playingMsg.isMusic()) {
+        if (playingMsg != null && !MediaController.getInstance().isMessagePaused() && (playingMsg.isMusic() || !TextUtils.isEmpty(playingMsg.getMusicTitle()))) {
             return true;
         }
         if (isPlaying && !TextUtils.isEmpty(currentTrack)) {
@@ -91,9 +99,12 @@ public class MintgramRichPresence {
         MintgramConfig.ensureLoaded();
         if (MintgramConfig.richPresenceMusic) {
             MessageObject playingMsg = MediaController.getInstance().getPlayingMessageObject();
-            if (playingMsg != null && !MediaController.getInstance().isMessagePaused() && playingMsg.isMusic()) {
+            if (playingMsg != null && !MediaController.getInstance().isMessagePaused() && (playingMsg.isMusic() || !TextUtils.isEmpty(playingMsg.getMusicTitle()))) {
                 String title = playingMsg.getMusicTitle();
                 String author = playingMsg.getMusicAuthor();
+                if (TextUtils.isEmpty(title)) {
+                    title = playingMsg.getDocumentName();
+                }
                 if (!TextUtils.isEmpty(title)) {
                     return !TextUtils.isEmpty(author) ? "🎵 " + author + " — " + title : "🎵 " + title;
                 }
@@ -110,9 +121,65 @@ public class MintgramRichPresence {
 
     public static String getDisplaySubtitle() {
         if (isMusicPlaying()) {
+            MessageObject playingMsg = MediaController.getInstance().getPlayingMessageObject();
+            if (playingMsg != null && !MediaController.getInstance().isMessagePaused()) {
+                return "Слушает музыку в Mintgram";
+            }
             return "Слушает музыку • Rich Presence";
         }
         return "Rich Presence • Mintgram";
+    }
+
+    public static FrameLayout createProfileCard(Context context, Theme.ResourcesProvider resourcesProvider) {
+        FrameLayout wrapper = new FrameLayout(context);
+        wrapper.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(6), AndroidUtilities.dp(16), AndroidUtilities.dp(6));
+
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+
+        int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+        int bg = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(bg);
+        cardBg.setCornerRadius(AndroidUtilities.dp(18));
+        cardBg.setStroke(AndroidUtilities.dp(1), Theme.multAlpha(accent, 0.25f));
+        card.setBackground(cardBg);
+
+        TextView iconView = new TextView(context);
+        iconView.setText(isMusicPlaying() ? "🎵" : "✨");
+        iconView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+        iconView.setGravity(Gravity.CENTER);
+        GradientDrawable pillBg = new GradientDrawable();
+        pillBg.setShape(GradientDrawable.OVAL);
+        pillBg.setColor(Theme.multAlpha(accent, 0.16f));
+        iconView.setBackground(pillBg);
+        card.addView(iconView, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+
+        LinearLayout textCol = new LinearLayout(context);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView titleView = new TextView(context);
+        titleView.setText(getDisplayTitle());
+        titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+        titleView.setTypeface(AndroidUtilities.bold());
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        textCol.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView subView = new TextView(context);
+        subView.setText(getDisplaySubtitle());
+        subView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+        subView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        subView.setSingleLine(true);
+        subView.setEllipsize(TextUtils.TruncateAt.END);
+        textCol.addView(subView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+
+        card.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+        wrapper.addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        return wrapper;
     }
 
     public static void syncBioIfNeeded(int currentAccount) {

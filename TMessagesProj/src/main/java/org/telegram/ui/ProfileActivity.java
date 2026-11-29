@@ -11233,6 +11233,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 infoEndRow = rowCount - 1;
                 infoSectionRow = rowCount++;
+                if (userId == getUserConfig().getClientUserId() && org.telegram.messenger.MintgramConfig.richPresenceEnabled) {
+                    richPresenceRow = rowCount++;
+                }
 
                 if (user != null && user.linked_community_id != 0) {
                     linkedCommunityRow = rowCount++;
@@ -13429,6 +13432,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
             View view;
             switch (viewType) {
+                case 99: {
+                    view = new FrameLayout(mContext);
+                    view.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    break;
+                }
                 case VIEW_TYPE_HEADER: {
                     view = new HeaderCell(mContext, 18, resourcesProvider);
                     break;
@@ -13730,6 +13738,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         @Override
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
             switch (holder.getItemViewType()) {
+                case 99: {
+                    FrameLayout container = (FrameLayout) holder.itemView;
+                    container.removeAllViews();
+                    container.addView(org.telegram.messenger.MintgramRichPresence.createProfileCard(mContext, resourcesProvider), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                    break;
+                }
                 case VIEW_TYPE_HEADER:
                     HeaderCell headerCell = (HeaderCell) holder.itemView;
                     if (position == infoHeaderRow) {
@@ -14148,8 +14162,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     } else if (position == languageRow) {
                         textCell.setTextAndValueAndIcon(LocaleController.getString(R.string.Language), LocaleController.getCurrentLanguageName(), false, R.drawable.msg2_language, false);
                         textCell.setImageLeft(23);
-                    } else if (position == richPresenceRow) {
-                        textCell.setTextAndValueAndIcon(org.telegram.messenger.MintgramRichPresence.getDisplayTitle(), org.telegram.messenger.MintgramRichPresence.isMusicPlaying() ? "Музыка" : "Rich Presence", false, R.drawable.msg_info, true);
                     } else if (position == mintgramSettingsRow) {
                         textCell.setTextAndIcon("Mintgram Settings", R.drawable.msg_settings_old, true);
                     } else if (position == notificationRow) {
@@ -14630,7 +14642,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public int getItemViewType(int position) {
-            if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
+            if (position == richPresenceRow) {
+                return 99;
+            } else if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
             } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
