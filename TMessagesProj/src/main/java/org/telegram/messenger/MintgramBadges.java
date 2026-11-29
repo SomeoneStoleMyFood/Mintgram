@@ -262,13 +262,22 @@ public class MintgramBadges {
     }
 
     public static int drawBadges(Canvas canvas, TLRPC.User user, float startX, float centerY, int sizePx, int spacingPx, View invalidateTarget) {
+        int maxW = AndroidUtilities.displaySize.x - (int) startX - AndroidUtilities.dp(16);
+        return drawBadges(canvas, user, startX, centerY, sizePx, spacingPx, maxW, invalidateTarget);
+    }
+
+    public static int drawBadges(Canvas canvas, TLRPC.User user, float startX, float centerY, int sizePx, int spacingPx, int maxWidthPx, View invalidateTarget) {
         List<Badge> list = getBadgesForUser(user);
         if (list.isEmpty()) {
             return 0;
         }
+        int step = sizePx + spacingPx;
+        int maxFit = step > 0 ? Math.max(1, (maxWidthPx + spacingPx) / step) : list.size();
+        boolean overflow = list.size() > maxFit;
+        int drawCount = overflow ? Math.max(1, maxFit - 1) : list.size();
         float x = startX;
         float half = sizePx / 2f;
-        for (int i = 0; i < list.size(); i++) {
+        for (int i = 0; i < drawCount; i++) {
             Badge b = list.get(i);
             Bitmap bmp = getBitmap(b.imageUrl, invalidateTarget != null ? invalidateTarget::invalidate : null);
             drawRect.set(x, centerY - half, x + sizePx, centerY + half);
@@ -279,12 +288,30 @@ public class MintgramBadges {
                 bitmapPaint.setColor(Theme.getColor(Theme.key_chats_actionBackground));
                 canvas.drawCircle(x + half, centerY, half * 0.85f, bitmapPaint);
             }
-            x += sizePx + spacingPx;
+            x += step;
+        }
+        if (overflow) {
+            int hidden = list.size() - drawCount;
+            bitmapPaint.setColor(0xFFFFFFFF);
+            canvas.drawCircle(x + half, centerY, half, bitmapPaint);
+            Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            tp.setColor(0xFF191C1A);
+            tp.setTextSize(sizePx * 0.45f);
+            tp.setTypeface(AndroidUtilities.bold());
+            tp.setTextAlign(Paint.Align.CENTER);
+            Paint.FontMetrics fm = tp.getFontMetrics();
+            float ty = centerY - (fm.ascent + fm.descent) / 2f;
+            canvas.drawText("+" + hidden, x + half, ty, tp);
+            x += step;
         }
         return (int) (x - startX);
     }
 
     public static LinearLayout createProfileBadgesRow(Context context, TLRPC.User user, Theme.ResourcesProvider rp) {
+        return createProfileBadgesRow(context, user, rp, AndroidUtilities.displaySize.x / 2);
+    }
+
+    public static LinearLayout createProfileBadgesRow(Context context, TLRPC.User user, Theme.ResourcesProvider rp, int maxWidthPx) {
         List<Badge> list = getBadgesForUser(user);
         if (list.isEmpty()) {
             return null;
@@ -292,7 +319,13 @@ public class MintgramBadges {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        for (int i = 0; i < list.size(); i++) {
+        int sizePx = AndroidUtilities.dp(22);
+        int gapPx = AndroidUtilities.dp(6);
+        int step = sizePx + gapPx;
+        int maxFit = Math.max(2, (maxWidthPx + gapPx) / step);
+        boolean overflow = list.size() > maxFit;
+        int drawCount = overflow ? maxFit - 1 : list.size();
+        for (int i = 0; i < drawCount; i++) {
             final Badge badge = list.get(i);
             ImageView iv = new ImageView(context);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -310,10 +343,100 @@ public class MintgramBadges {
                 iv.setImageResource(R.drawable.msg_info);
             }
             iv.setOnClickListener(v -> showBadgeBottomSheet(context, badge, rp));
-            int rightMargin = (i < list.size() - 1) ? 6 : 0;
+            iv.setOnLongClickListener(v -> {
+                showBadgesGallerySheet(context, list, rp);
+                return true;
+            });
+            int rightMargin = (i < drawCount - 1 || overflow) ? 6 : 0;
             row.addView(iv, LayoutHelper.createLinear(22, 22, 0, 0, rightMargin, 0));
         }
+        if (overflow) {
+            int hidden = list.size() - drawCount;
+            TextView moreView = new TextView(context);
+            moreView.setText("+" + hidden);
+            moreView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
+            moreView.setTypeface(AndroidUtilities.bold());
+            moreView.setTextColor(0xFF191C1A);
+            moreView.setGravity(Gravity.CENTER);
+            moreView.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(22), 0xFFFFFFFF));
+            moreView.setOnClickListener(v -> showBadgesGallerySheet(context, list, rp));
+            row.addView(moreView, LayoutHelper.createLinear(22, 22));
+        }
         return row;
+    }
+
+    public static void showBadgesGallerySheet(Context context, List<Badge> list, Theme.ResourcesProvider rp) {
+        if (context == null || list == null || list.isEmpty()) {
+            return;
+        }
+        BottomSheet.Builder builder = new BottomSheet.Builder(context, false, rp);
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(20));
+
+        TextView header = new TextView(context);
+        header.setText("Галерея бейджей (" + list.size() + ")");
+        header.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+        header.setTypeface(AndroidUtilities.bold());
+        header.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, rp));
+        header.setPadding(AndroidUtilities.dp(8), 0, AndroidUtilities.dp(8), AndroidUtilities.dp(12));
+        root.addView(header);
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(context);
+        LinearLayout grid = new LinearLayout(context);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        int cols = 3;
+        LinearLayout currentRow = null;
+        for (int i = 0; i < list.size(); i++) {
+            if (i % cols == 0) {
+                currentRow = new LinearLayout(context);
+                currentRow.setOrientation(LinearLayout.HORIZONTAL);
+                currentRow.setWeightSum(cols);
+                grid.addView(currentRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+            }
+            final Badge b = list.get(i);
+            LinearLayout card = new LinearLayout(context);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12));
+            card.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(16), Theme.getColor(Theme.key_dialogBackgroundGray, rp)));
+
+            ImageView iv = new ImageView(context);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            Bitmap bmp = getBitmap(b.imageUrl, () -> {
+                Bitmap loaded = bitmapCache.get(b.imageUrl);
+                if (loaded != null) {
+                    Bitmap circ = getCircleBitmap(loaded);
+                    iv.setImageBitmap(circ != null ? circ : loaded);
+                }
+            });
+            if (bmp != null) {
+                Bitmap circ = getCircleBitmap(bmp);
+                iv.setImageBitmap(circ != null ? circ : bmp);
+            } else {
+                iv.setImageResource(R.drawable.msg_info);
+            }
+            card.addView(iv, LayoutHelper.createLinear(52, 52, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 8));
+
+            TextView nameTv = new TextView(context);
+            nameTv.setText(b.name);
+            nameTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            nameTv.setTypeface(AndroidUtilities.bold());
+            nameTv.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, rp));
+            nameTv.setGravity(Gravity.CENTER);
+            nameTv.setMaxLines(1);
+            nameTv.setEllipsize(TextUtils.TruncateAt.END);
+            card.addView(nameTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            card.setOnClickListener(v -> showBadgeBottomSheet(context, b, rp));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1f);
+            lp.setMargins(AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4), 0);
+            currentRow.addView(card, lp);
+        }
+        scroll.addView(grid);
+        root.addView(scroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        builder.setCustomView(root);
+        builder.create().show();
     }
 
     public static void showBadgeBottomSheet(Context context, Badge badge, Theme.ResourcesProvider rp) {

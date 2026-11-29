@@ -4213,7 +4213,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 AnimatedEmojiSpan.drawAnimatedEmojis(canvas, nameLayout, animatedEmojiStackName, -.075f, null, 0, 0, 0, 1f, getAdaptiveEmojiColorFilter(0, nameLayout.getPaint().getColor()));
                 if (user != null) {
                     float bw = nameLayout.getLineCount() > 0 ? nameLayout.getLineWidth(0) : 0;
-                    org.telegram.messenger.MintgramBadges.drawBadges(canvas, user, bw + dp(5), nameLayout.getHeight() / 2f, dp(16), dp(4), this);
+                    int maxBadgesW = (int) Math.max(dp(20), getMeasuredWidth() - nameLeft - bw - dp(24));
+                    org.telegram.messenger.MintgramBadges.drawBadges(canvas, user, bw + dp(5), nameLayout.getHeight() / 2f, dp(16), dp(4), maxBadgesW, this);
                 }
                 canvas.restore();
                 if (nameLayoutEllipsizeByGradient && !nameLayoutFits) {

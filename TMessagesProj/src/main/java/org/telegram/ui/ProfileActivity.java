@@ -5581,7 +5581,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (badgeUser == null && (userId == 0 || userId == getUserConfig().getClientUserId())) {
                 badgeUser = getUserConfig().getCurrentUser();
             }
-            LinearLayout badgesRow = org.telegram.messenger.MintgramBadges.createProfileBadgesRow(context, badgeUser, getResourceProvider());
+            int maxW = Math.max(dp(48), (int) (AndroidUtilities.displaySize.x - (avatarContainer2.getX() + nameTextView.getX() + nameTextView.getTextWidth() * nameTextView.getScaleX() + dp(24))));
+            LinearLayout badgesRow = org.telegram.messenger.MintgramBadges.createProfileBadgesRow(context, badgeUser, getResourceProvider(), maxW);
             if (badgesRow != null) {
                 mintgramBadgesContainer.addView(badgesRow);
                 mintgramBadgesContainer.setVisibility(View.VISIBLE);
