@@ -112,4 +112,53 @@ public class MintgramPlugins {
         }
         new File(getPluginsDir(), info.fileName).delete();
     }
+
+    public static String processOutgoingMessage(String text) {
+        if (TextUtils.isEmpty(text)) {
+            return text;
+        }
+        String trimmed = text.trim();
+        if (".shrug".equals(trimmed)) return "¯\\_(ツ)_/¯";
+        if (".lenny".equals(trimmed)) return "( ͡° ͜ʖ ͡°)";
+        if (".tableflip".equals(trimmed)) return "(╯°□°）╯︵ ┻━┻";
+        if (".unflip".equals(trimmed)) return "┬─┬ノ( º _ ºノ)";
+        if (trimmed.startsWith(".reverse ") && trimmed.length() > 9) {
+            return new StringBuilder(trimmed.substring(9)).reverse().toString();
+        }
+        if (trimmed.startsWith(".mock ") && trimmed.length() > 6) {
+            String src = trimmed.substring(6);
+            StringBuilder sb = new StringBuilder(src.length());
+            for (int i = 0; i < src.length(); i++) {
+                char c = src.charAt(i);
+                sb.append(i % 2 == 0 ? Character.toLowerCase(c) : Character.toUpperCase(c));
+            }
+            return sb.toString();
+        }
+        if (trimmed.startsWith(".owo ") && trimmed.length() > 5) {
+            return trimmed.substring(5).replace('r', 'w').replace('l', 'w').replace('R', 'W').replace('L', 'W') + " UwU";
+        }
+        for (PluginInfo info : getPlugins()) {
+            if (!info.enabled) continue;
+            File f = new File(getPluginsDir(), info.fileName);
+            try (FileInputStream fis = new FileInputStream(f)) {
+                byte[] buf = new byte[(int) Math.min(f.length(), 32768)];
+                int n = fis.read(buf);
+                if (n > 0) {
+                    String content = new String(buf, 0, n, "UTF-8");
+                    Matcher cmd = Pattern.compile("command\\(\\s*[\"']([^\"']+)[\"']\\s*,\\s*[\"']([^\"']*)[\"']\\s*\\)").matcher(content);
+                    while (cmd.find()) {
+                        if (trimmed.equals(cmd.group(1))) {
+                            return cmd.group(2);
+                        }
+                    }
+                    Matcher rep = Pattern.compile("replace\\(\\s*[\"']([^\"']+)[\"']\\s*,\\s*[\"']([^\"']*)[\"']\\s*\\)").matcher(content);
+                    while (rep.find()) {
+                        text = text.replace(rep.group(1), rep.group(2));
+                    }
+                }
+            } catch (Throwable ignore) {
+            }
+        }
+        return text;
+    }
 }

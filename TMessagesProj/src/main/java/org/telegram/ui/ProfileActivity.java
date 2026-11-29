@@ -13732,7 +13732,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         String text;
                         TLRPC.User user = getMessagesController().getUser(userId);
                         String phoneNumber;
-                        if (user != null && !TextUtils.isEmpty(vcardPhone)) {
+                        if (org.telegram.messenger.MintgramConfig.hidePhoneNumber && (userId == 0 || userId == getUserConfig().getClientUserId())) {
+                            text = LocaleController.getString(R.string.PhoneHidden);
+                            phoneNumber = null;
+                        } else if (user != null && !TextUtils.isEmpty(vcardPhone)) {
                             text = PhoneFormat.getInstance().format("+" + vcardPhone);
                             phoneNumber = vcardPhone;
                         } else if (user != null && !TextUtils.isEmpty(user.phone)) {
@@ -13829,12 +13832,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     } else if (position == numberRow) {
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
                         String value;
-                        if (user != null && user.phone != null && user.phone.length() != 0) {
+                        if (org.telegram.messenger.MintgramConfig.hidePhoneNumber) {
+                            value = LocaleController.getString(R.string.PhoneHidden);
+                        } else if (user != null && user.phone != null && user.phone.length() != 0) {
                             value = PhoneFormat.getInstance().format("+" + user.phone);
                         } else {
                             value = LocaleController.getString(R.string.NumberUnknown);
                         }
-                        detailCell.setTextAndValue(value, LocaleController.getString(R.string.TapToChangePhone), true);
+                        String sub = LocaleController.getString(R.string.TapToChangePhone);
+                        if (org.telegram.messenger.MintgramConfig.showIdInProfile && user != null) {
+                            sub = "ID: " + user.id + "  •  " + sub;
+                        }
+                        detailCell.setTextAndValue(value, sub, true);
                         detailCell.setContentDescriptionValueFirst(false);
                     } else if (position == setUsernameRow) {
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();

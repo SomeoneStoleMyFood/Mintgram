@@ -25,6 +25,10 @@ public class MintgramConfig {
     public static boolean squareAvatars;
     public static boolean confirmStickers;
     public static boolean disableCameraButton;
+    public static boolean hideKeyboardOnScroll;
+    public static boolean disableNextChannel;
+    public static boolean doubleTapReply;
+    public static boolean showIdInProfile;
 
     private static final Set<Long> deletedMessageIds = ConcurrentHashMap.newKeySet();
     private static boolean loaded = false;
@@ -49,6 +53,10 @@ public class MintgramConfig {
             squareAvatars = p.getBoolean("squareAvatars", false);
             confirmStickers = p.getBoolean("confirmStickers", false);
             disableCameraButton = p.getBoolean("disableCameraButton", false);
+            hideKeyboardOnScroll = p.getBoolean("hideKeyboardOnScroll", false);
+            disableNextChannel = p.getBoolean("disableNextChannel", false);
+            doubleTapReply = p.getBoolean("doubleTapReply", false);
+            showIdInProfile = p.getBoolean("showIdInProfile", true);
 
             Set<String> savedDeleted = p.getStringSet("deletedMessageIds", Collections.emptySet());
             for (String s : savedDeleted) {
@@ -81,6 +89,10 @@ public class MintgramConfig {
             case "squareAvatars": squareAvatars = val; break;
             case "confirmStickers": confirmStickers = val; break;
             case "disableCameraButton": disableCameraButton = val; break;
+            case "hideKeyboardOnScroll": hideKeyboardOnScroll = val; break;
+            case "disableNextChannel": disableNextChannel = val; break;
+            case "doubleTapReply": doubleTapReply = val; break;
+            case "showIdInProfile": showIdInProfile = val; break;
         }
     }
 

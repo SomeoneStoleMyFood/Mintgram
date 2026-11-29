@@ -2011,6 +2011,10 @@ public class ChatActivity extends BaseFragment implements
                 return;
             }
 
+            if (org.telegram.messenger.MintgramConfig.doubleTapReply) {
+                showFieldPanelForReply(messageObject);
+                return;
+            }
             ReactionsEffectOverlay.removeCurrent(false);
             String reactionString = getMediaDataController().getDoubleTapReaction();
             if (reactionString.startsWith("animated_")) {
@@ -5161,7 +5165,7 @@ public class ChatActivity extends BaseFragment implements
                 }
                 if (pullingDownOffset != 0 && (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL)) {
                     float progress = Math.min(1f, pullingDownOffset / AndroidUtilities.dp(110));
-                    if (e.getAction() == MotionEvent.ACTION_UP && progress == 1 && pullingDownDrawable != null && !pullingDownDrawable.emptyStub) {
+                    if (!org.telegram.messenger.MintgramConfig.disableNextChannel && e.getAction() == MotionEvent.ACTION_UP && progress == 1 && pullingDownDrawable != null && !pullingDownDrawable.emptyStub) {
                         if (pullingDownDrawable.animationIsRunning()) {
                             ValueAnimator animator = ValueAnimator.ofFloat(pullingDownOffset, pullingDownOffset + AndroidUtilities.dp(8));
                             pullingDownBackAnimator = animator;
@@ -6828,6 +6832,9 @@ public class ChatActivity extends BaseFragment implements
 
             @Override
             public void onScrollStateChanged(RecyclerView recyclerView, int newState) {
+                if (newState == RecyclerView.SCROLL_STATE_DRAGGING && org.telegram.messenger.MintgramConfig.hideKeyboardOnScroll && chatActivityEnterView != null) {
+                    AndroidUtilities.hideKeyboard(chatActivityEnterView);
+                }
                 if (newState == RecyclerView.SCROLL_STATE_IDLE) {
                     if (pollHintCell != null) {
                         showPollHintForCell(pollHintCell, -1, pollHintX, pollHintY);

@@ -61,6 +61,10 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int squareAvatarsRow;
     private int confirmStickersRow;
     private int disableCameraRow;
+    private int hideKeyboardRow;
+    private int disableNextChannelRow;
+    private int doubleTapReplyRow;
+    private int showIdRow;
     private int customDividerRow;
 
     private int badgesHeaderRow;
@@ -104,6 +108,10 @@ public class MintgramSettingsActivity extends BaseFragment {
         squareAvatarsRow = rowCount++;
         confirmStickersRow = rowCount++;
         disableCameraRow = rowCount++;
+        hideKeyboardRow = rowCount++;
+        disableNextChannelRow = rowCount++;
+        doubleTapReplyRow = rowCount++;
+        showIdRow = rowCount++;
         customDividerRow = rowCount++;
 
         badgesHeaderRow = rowCount++;
@@ -177,6 +185,18 @@ public class MintgramSettingsActivity extends BaseFragment {
             } else if (position == disableCameraRow) {
                 MintgramConfig.setBool("disableCameraButton", !MintgramConfig.disableCameraButton);
                 ((TextCheckCell) view).setChecked(MintgramConfig.disableCameraButton);
+            } else if (position == hideKeyboardRow) {
+                MintgramConfig.setBool("hideKeyboardOnScroll", !MintgramConfig.hideKeyboardOnScroll);
+                ((TextCheckCell) view).setChecked(MintgramConfig.hideKeyboardOnScroll);
+            } else if (position == disableNextChannelRow) {
+                MintgramConfig.setBool("disableNextChannel", !MintgramConfig.disableNextChannel);
+                ((TextCheckCell) view).setChecked(MintgramConfig.disableNextChannel);
+            } else if (position == doubleTapReplyRow) {
+                MintgramConfig.setBool("doubleTapReply", !MintgramConfig.doubleTapReply);
+                ((TextCheckCell) view).setChecked(MintgramConfig.doubleTapReply);
+            } else if (position == showIdRow) {
+                MintgramConfig.setBool("showIdInProfile", !MintgramConfig.showIdInProfile);
+                ((TextCheckCell) view).setChecked(MintgramConfig.showIdInProfile);
             } else if (position == refreshBadgesRow) {
                 MintgramBadges.fetchAsync(() -> {
                     listAdapter.notifyItemChanged(refreshBadgesRow);
@@ -316,7 +336,11 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == showSecondsRow) cell.setTextAndCheck("Секунды во времени сообщений", MintgramConfig.showSecondsInTime, true);
                 else if (position == squareAvatarsRow) cell.setTextAndCheck("Квадратные аватары", MintgramConfig.squareAvatars, true);
                 else if (position == confirmStickersRow) cell.setTextAndCheck("Подтверждать отправку стикеров", MintgramConfig.confirmStickers, true);
-                else if (position == disableCameraRow) cell.setTextAndCheck("Скрыть кнопку камеры", MintgramConfig.disableCameraButton, false);
+                else if (position == disableCameraRow) cell.setTextAndCheck("Скрыть кнопку камеры", MintgramConfig.disableCameraButton, true);
+                else if (position == hideKeyboardRow) cell.setTextAndCheck("Скрывать клавиатуру при скролле", MintgramConfig.hideKeyboardOnScroll, true);
+                else if (position == disableNextChannelRow) cell.setTextAndCheck("Откл. свайп к след. каналу", MintgramConfig.disableNextChannel, true);
+                else if (position == doubleTapReplyRow) cell.setTextAndCheck("Двойной тап — ответить", MintgramConfig.doubleTapReply, true);
+                else if (position == showIdRow) cell.setTextAndCheck("Показывать ID в профиле", MintgramConfig.showIdInProfile, false);
                 else if (position >= pluginsStartRow && position < pluginsEndRow) {
                     MintgramPlugins.PluginInfo info = plugins.get(position - pluginsStartRow);
                     cell.setTextAndValueAndCheck(info.name + " v" + info.version, info.description, info.enabled, true, position < pluginsEndRow - 1);

@@ -15667,7 +15667,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentTimeString = ", " + timeString;
             }
         } else {
-            currentTimeString = timeString;
+            if (org.telegram.messenger.MintgramConfig.showSecondsInTime && currentMessageObject != null) {
+                currentTimeString = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(new java.util.Date(currentMessageObject.messageOwner.date * 1000L));
+            } else {
+                currentTimeString = timeString;
+            }
             if (currentMessageObject != null && (org.telegram.messenger.MintgramConfig.isMessageDeleted(0, currentMessageObject.getId()) || org.telegram.messenger.MintgramConfig.isMessageDeleted(currentMessageObject.getDialogId(), currentMessageObject.getId()))) {
                 currentTimeString = TextUtils.concat("🗑 ", currentTimeString);
             }
