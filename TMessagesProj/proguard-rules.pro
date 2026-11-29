@@ -86,6 +86,7 @@
 #-dontoptimize
 #-dontobfuscate
 
+-dontobfuscate
 -keep class com.chaquo.python.** { *; }
 -dontwarn com.chaquo.python.**
 -keep class top.canyie.pine.** { *; }
@@ -94,3 +95,17 @@
 -dontwarn de.robv.android.xposed.**
 -keep class org.telegram.messenger.MintgramPlugins { *; }
 -keep class org.telegram.messenger.MintgramPlugins$* { *; }
+-keep class org.telegram.messenger.ApplicationLoader { *; }
+-keep class org.telegram.messenger.AndroidUtilities { *; }
+-keep class org.telegram.messenger.UserConfig { *; }
+-keep class org.telegram.messenger.AccountInstance { *; }
+-keep class org.telegram.messenger.MessagesController { *; }
+-keep class org.telegram.messenger.MessagesStorage { *; }
+-keep class org.telegram.messenger.SendMessagesHelper { *; }
+-keep class org.telegram.messenger.SendMessagesHelper$* { *; }
+-keep class org.telegram.messenger.Utilities { *; }
+-keep class org.telegram.messenger.FileLog { *; }
+-keep class org.telegram.messenger.R { *; }
+-keep class org.telegram.messenger.R$* { *; }
+-keep class org.telegram.ui.LaunchActivity { *; }
+-keep class org.telegram.ui.Components.BulletinFactory { *; }
