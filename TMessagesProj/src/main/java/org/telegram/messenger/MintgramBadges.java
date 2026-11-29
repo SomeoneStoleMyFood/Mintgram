@@ -449,29 +449,111 @@ public class MintgramBadges {
         container.setGravity(Gravity.CENTER_HORIZONTAL);
         container.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(16), AndroidUtilities.dp(24), AndroidUtilities.dp(20));
 
-        ImageView badge3D = new ImageView(context);
-        badge3D.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        badge3D.setCameraDistance(context.getResources().getDisplayMetrics().density * 8000f);
+        final Bitmap[] badgeBmpRef = new Bitmap[1];
+        final android.graphics.Camera camera3D = new android.graphics.Camera();
+        final android.graphics.Matrix matrix3D = new android.graphics.Matrix();
+        final Paint coinPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint shinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float[] angleY = new float[]{0f};
+        final float[] lastTouchX = new float[]{0f};
+        final boolean[] dragging = new boolean[]{false};
+
+        View badge3D = new View(context) {
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                float w = getWidth();
+                float h = getHeight();
+                float cx = w / 2f;
+                float cy = h / 2f;
+                float radius = Math.min(w, h) * 0.42f;
+                if (radius <= 0) return;
+
+                if (!dragging[0]) {
+                    angleY[0] = (angleY[0] + 1.8f) % 360f;
+                }
+                float rad = (float) Math.toRadians(angleY[0]);
+                float cos = (float) Math.cos(rad);
+                float sin = (float) Math.sin(rad);
+                float depthPx = AndroidUtilities.dp(10);
+                int layers = 12;
+
+                rimPaint.setColor(Theme.getColor(Theme.key_featuredStickers_addButton, rp));
+                for (int i = 0; i < layers; i++) {
+                    float t = (i / (float) (layers - 1)) - 0.5f;
+                    float z = t * depthPx;
+                    canvas.save();
+                    camera3D.save();
+                    camera3D.setLocation(0, 0, -12);
+                    camera3D.rotateX(12f);
+                    camera3D.rotateY(angleY[0]);
+                    camera3D.translate(0, 0, z);
+                    camera3D.getMatrix(matrix3D);
+                    camera3D.restore();
+                    matrix3D.preTranslate(-cx, -cy);
+                    matrix3D.postTranslate(cx, cy);
+                    canvas.concat(matrix3D);
+
+                    if (i == 0 || i == layers - 1) {
+                        boolean isFront = (i == 0 && cos >= 0) || (i == layers - 1 && cos < 0);
+                        if (isFront && badgeBmpRef[0] != null) {
+                            drawRect.set(cx - radius, cy - radius, cx + radius, cy + radius);
+                            canvas.drawBitmap(badgeBmpRef[0], null, drawRect, coinPaint);
+                        } else {
+                            coinPaint.setColor(Theme.getColor(Theme.key_chats_actionBackground, rp));
+                            canvas.drawCircle(cx, cy, radius, coinPaint);
+                            if (badgeBmpRef[0] != null) {
+                                drawRect.set(cx - radius * 0.86f, cy - radius * 0.86f, cx + radius * 0.86f, cy + radius * 0.86f);
+                                canvas.drawBitmap(badgeBmpRef[0], null, drawRect, coinPaint);
+                            }
+                        }
+                        shinePaint.setColor(0x33FFFFFF);
+                        float shineX = cx + sin * radius * 0.4f;
+                        canvas.drawCircle(shineX, cy - radius * 0.25f, radius * 0.35f, shinePaint);
+                    } else {
+                        int shade = (int) (180 + 75 * (1f - Math.abs(t * 2f)));
+                        rimPaint.setAlpha(shade);
+                        canvas.drawCircle(cx, cy, radius, rimPaint);
+                    }
+                    canvas.restore();
+                }
+                invalidate();
+            }
+
+            @Override
+            public boolean onTouchEvent(android.view.MotionEvent event) {
+                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                    dragging[0] = true;
+                    lastTouchX[0] = event.getX();
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                    return true;
+                } else if (event.getAction() == android.view.MotionEvent.ACTION_MOVE) {
+                    float dx = event.getX() - lastTouchX[0];
+                    lastTouchX[0] = event.getX();
+                    angleY[0] = (angleY[0] + dx * 0.8f) % 360f;
+                    invalidate();
+                    return true;
+                } else if (event.getAction() == android.view.MotionEvent.ACTION_UP || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                    dragging[0] = false;
+                    invalidate();
+                    return true;
+                }
+                return super.onTouchEvent(event);
+            }
+        };
+
         Bitmap bmp = getBitmap(badge.imageUrl, () -> {
             Bitmap loaded = bitmapCache.get(badge.imageUrl);
             if (loaded != null) {
-                Bitmap circ = getCircleBitmap(loaded);
-                badge3D.setImageBitmap(circ != null ? circ : loaded);
+                badgeBmpRef[0] = getCircleBitmap(loaded);
+                badge3D.invalidate();
             }
         });
         if (bmp != null) {
-            Bitmap circ = getCircleBitmap(bmp);
-            badge3D.setImageBitmap(circ != null ? circ : bmp);
-        } else {
-            badge3D.setImageResource(R.drawable.msg_info);
+            badgeBmpRef[0] = getCircleBitmap(bmp);
         }
-        container.addView(badge3D, LayoutHelper.createLinear(96, 96, Gravity.CENTER_HORIZONTAL, 0, 8, 0, 16));
-
-        ObjectAnimator spin = ObjectAnimator.ofFloat(badge3D, View.ROTATION_Y, 0f, 360f);
-        spin.setDuration(4200);
-        spin.setRepeatCount(ValueAnimator.INFINITE);
-        spin.setInterpolator(new LinearInterpolator());
-        spin.start();
+        container.addView(badge3D, LayoutHelper.createLinear(120, 120, Gravity.CENTER_HORIZONTAL, 0, 8, 0, 16));
 
         TextView titleView = new TextView(context);
         titleView.setText(badge.name);
@@ -514,7 +596,6 @@ public class MintgramBadges {
 
         builder.setCustomView(container);
         BottomSheet sheet = builder.create();
-        sheet.setOnDismissListener(d -> spin.cancel());
         okBtn.setOnClickListener(v -> sheet.dismiss());
         sheet.show();
     }
