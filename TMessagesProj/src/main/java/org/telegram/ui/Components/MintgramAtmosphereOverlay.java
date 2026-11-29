@@ -217,9 +217,10 @@ public class MintgramAtmosphereOverlay extends View {
     }
 
     private void drawDendriticSnowflake(Canvas canvas, float cx, float cy, float r, float rotDeg, float alpha) {
+        paint.setShader(null);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
-        paint.setStrokeWidth(Math.max(1.2f, r * 0.14f));
+        paint.setStrokeWidth(Math.max(1.1f, r * 0.11f));
         paint.setColor(0xFFFFFFFF);
         paint.setAlpha((int) (alpha * 255));
         canvas.save();
@@ -228,41 +229,77 @@ public class MintgramAtmosphereOverlay extends View {
         for (int i = 0; i < 6; i++) {
             canvas.rotate(60f);
             canvas.drawLine(0, 0, 0, -r, paint);
-            float b1 = -r * 0.48f;
-            float b2 = -r * 0.74f;
-            canvas.drawLine(0, b1, r * 0.28f, b1 - r * 0.24f, paint);
-            canvas.drawLine(0, b1, -r * 0.28f, b1 - r * 0.24f, paint);
-            canvas.drawLine(0, b2, r * 0.18f, b2 - r * 0.16f, paint);
-            canvas.drawLine(0, b2, -r * 0.18f, b2 - r * 0.16f, paint);
+            float b1 = -r * 0.42f;
+            float b2 = -r * 0.70f;
+            canvas.drawLine(0, b1, r * 0.30f, b1 - r * 0.25f, paint);
+            canvas.drawLine(0, b1, -r * 0.30f, b1 - r * 0.25f, paint);
+            canvas.drawLine(0, b2, r * 0.20f, b2 - r * 0.17f, paint);
+            canvas.drawLine(0, b2, -r * 0.20f, b2 - r * 0.17f, paint);
         }
         canvas.restore();
     }
 
+    private void drawRadialGlow(Canvas canvas, float cx, float cy, float r, int rgb, float alpha01) {
+        if (r <= 1f || alpha01 <= 0.01f) return;
+        paint.setStyle(Paint.Style.FILL);
+        paint.setShader(new RadialGradient(cx, cy, r,
+                new int[]{withAlpha(rgb, alpha01), withAlpha(rgb, alpha01 * 0.42f), 0x00000000},
+                new float[]{0f, 0.42f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawCircle(cx, cy, r, paint);
+        paint.setShader(null);
+    }
+
+    private void drawStarFlare(Canvas canvas, float cx, float cy, float radius, int rgb, float alpha01) {
+        drawRadialGlow(canvas, cx, cy, radius * 2.2f, rgb, alpha01 * 0.7f);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(rgb);
+        paint.setAlpha((int) (alpha01 * 255));
+        float arm = radius * 3.2f;
+        float waist = radius * 0.32f;
+        shapePath.rewind();
+        shapePath.moveTo(cx, cy - arm);
+        shapePath.lineTo(cx + waist, cy - waist);
+        shapePath.lineTo(cx + arm, cy);
+        shapePath.lineTo(cx + waist, cy + waist);
+        shapePath.lineTo(cx, cy + arm);
+        shapePath.lineTo(cx - waist, cy + waist);
+        shapePath.lineTo(cx - arm, cy);
+        shapePath.lineTo(cx - waist, cy - waist);
+        shapePath.close();
+        canvas.drawPath(shapePath, paint);
+    }
+
     private void drawOrganicLeafOrPetal(Canvas canvas, Particle p, boolean sakura) {
         paint.setStyle(Paint.Style.FILL);
-        int baseColor = sakura ? (p.z > 0.85f ? 0xFFFFC1D0 : 0xFFFF9EBB) : (p.z > 0.9f ? 0xFFE67E22 : 0xFFD35400);
-        paint.setColor(baseColor);
-        paint.setAlpha((int) (p.alpha * 255));
         canvas.save();
         canvas.translate(p.x, p.y);
         canvas.rotate(p.angle);
-        canvas.scale(1f, 0.38f + 0.62f * Math.abs((float) Math.cos(p.tilt)));
+        float flipY = 0.35f + 0.65f * Math.abs((float) Math.cos(p.tilt));
+        float flipX = 0.75f + 0.25f * Math.abs((float) Math.sin(p.tilt * 0.7f));
+        canvas.scale(flipX, flipY);
         shapePath.rewind();
         float s = p.size;
         if (sakura) {
-            shapePath.moveTo(0, s * 0.8f);
-            shapePath.cubicTo(-s * 0.9f, s * 0.3f, -s * 0.8f, -s * 0.8f, -s * 0.18f, -s * 0.72f);
-            shapePath.lineTo(0, -s * 0.48f);
-            shapePath.lineTo(s * 0.18f, -s * 0.72f);
-            shapePath.cubicTo(s * 0.8f, -s * 0.8f, s * 0.9f, s * 0.3f, 0, s * 0.8f);
+            shapePath.moveTo(0, s * 0.85f);
+            shapePath.cubicTo(-s * 0.92f, s * 0.32f, -s * 0.85f, -s * 0.82f, -s * 0.22f, -s * 0.76f);
+            shapePath.lineTo(0, -s * 0.44f);
+            shapePath.lineTo(s * 0.22f, -s * 0.76f);
+            shapePath.cubicTo(s * 0.85f, -s * 0.82f, s * 0.92f, s * 0.32f, 0, s * 0.85f);
+            shapePath.close();
+            int tipCol = p.z > 0.85f ? 0xFFFFB3C6 : 0xFFFF8FAB;
+            paint.setShader(new LinearGradient(0, s * 0.85f, 0, -s * 0.8f,
+                    withAlpha(0xFFF0F5, p.alpha), withAlpha(tipCol, p.alpha), Shader.TileMode.CLAMP));
+            canvas.drawPath(shapePath, paint);
+            paint.setShader(null);
         } else {
+            int baseColor = p.z > 0.9f ? 0xFFE67E22 : 0xFFD35400;
+            paint.setColor(baseColor);
+            paint.setAlpha((int) (p.alpha * 255));
             shapePath.moveTo(-s, 0);
             shapePath.cubicTo(-s * 0.5f, -s * 0.9f, s * 0.2f, -s * 0.85f, s, 0);
             shapePath.cubicTo(s * 0.2f, s * 0.85f, -s * 0.5f, s * 0.9f, -s, 0);
-        }
-        shapePath.close();
-        canvas.drawPath(shapePath, paint);
-        if (!sakura) {
+            shapePath.close();
+            canvas.drawPath(shapePath, paint);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(Math.max(1f, s * 0.08f));
             paint.setColor(0xFFA04000);
@@ -336,18 +373,16 @@ public class MintgramAtmosphereOverlay extends View {
                 paint.setAlpha((int) (p.alpha * 190));
                 canvas.drawCircle(p.x + dx, p.y + dy, AndroidUtilities.dp(0.9f) * p.z, paint);
             } else if (lastEffect == MintgramAtmosphere.EFFECT_SNOW) {
-                p.x += (p.vx + cxNoise * AndroidUtilities.dp(22)) * dt;
-                p.y += (p.vy + cyNoise * AndroidUtilities.dp(8)) * dt;
+                p.x += (p.vx + cxNoise * AndroidUtilities.dp(24)) * dt;
+                p.y += (p.vy + cyNoise * AndroidUtilities.dp(10)) * dt;
                 p.angle += p.vAngle * dt;
                 if (p.y > lastH + 20) resetParticle(p, false);
                 if (p.x < -20) p.x = lastW + 10;
                 if (p.x > lastW + 20) p.x = -10;
-                if (p.z > 0.88f) {
+                if (p.z > 0.92f) {
                     drawDendriticSnowflake(canvas, p.x, p.y, p.size, p.angle, p.alpha);
                 } else {
-                    softPaint.setColor(0xFFFFFFFF);
-                    softPaint.setAlpha((int) (p.alpha * 180));
-                    canvas.drawCircle(p.x, p.y, p.size * 1.15f, softPaint);
+                    drawRadialGlow(canvas, p.x, p.y, p.size * 1.45f, 0xFFFFFF, p.alpha * 0.85f);
                 }
             } else if (lastEffect == MintgramAtmosphere.EFFECT_LEAVES || lastEffect == MintgramAtmosphere.EFFECT_SAKURA) {
                 p.x += (p.vx + cxNoise * AndroidUtilities.dp(28)) * dt;
@@ -363,36 +398,29 @@ public class MintgramAtmosphereOverlay extends View {
                 p.size += dt * AndroidUtilities.dp(4f);
                 if (p.life >= 1f || p.y < -p.size * 2) resetParticle(p, false);
                 float fade = (float) Math.sin(Math.PI * Math.max(0f, Math.min(1f, p.life)));
-                softPaint.setColor(0xFFCFD8DC);
-                softPaint.setAlpha((int) (p.alpha * fade * 255));
-                canvas.drawCircle(p.x, p.y, p.size, softPaint);
+                drawRadialGlow(canvas, p.x, p.y, p.size * 1.35f, 0xCFD8DC, p.alpha * fade);
             } else if (lastEffect == MintgramAtmosphere.EFFECT_FIREFLIES) {
-                p.x += (p.vx + cxNoise * AndroidUtilities.dp(26)) * dt;
-                p.y += (p.vy + cyNoise * AndroidUtilities.dp(26)) * dt;
+                float ax = cxNoise * AndroidUtilities.dp(28);
+                float ay = cyNoise * AndroidUtilities.dp(28);
+                p.vx = p.vx * 0.96f + ax * 0.04f;
+                p.vy = p.vy * 0.96f + ay * 0.04f;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
                 if (p.x < 0) p.x = lastW;
                 if (p.x > lastW) p.x = 0;
                 if (p.y < 0) p.y = lastH;
                 if (p.y > lastH) p.y = 0;
-                float pulse = (float) Math.pow(0.5 + 0.5 * Math.sin(p.phase * 1.3f), 2.0);
-                softPaint.setColor(0xFF9BFF7A);
-                softPaint.setAlpha((int) (p.alpha * (0.2f + 0.8f * pulse) * 190));
-                canvas.drawCircle(p.x, p.y, p.size * 2.8f, softPaint);
-                paint.setStyle(Paint.Style.FILL);
-                paint.setColor(0xFFF3FFE2);
-                paint.setAlpha((int) (p.alpha * (0.35f + 0.65f * pulse) * 255));
-                canvas.drawCircle(p.x, p.y, p.size * 0.7f, paint);
+                float pulse = (float) Math.pow(0.5 + 0.5 * Math.sin(p.phase * 1.25f), 2.5);
+                float glowA = p.alpha * (0.15f + 0.85f * pulse);
+                drawRadialGlow(canvas, p.x, p.y, p.size * 4.5f, 0xC8FF57, glowA * 0.45f);
+                drawRadialGlow(canvas, p.x, p.y, p.size * 1.8f, 0xFFF3A1, glowA * 0.95f);
             } else if (lastEffect == MintgramAtmosphere.EFFECT_STARS) {
                 float twinkle = 0.2f + 0.8f * (float) Math.pow(0.5 + 0.5 * Math.sin(p.phase * 1.4f), 1.8);
-                paint.setStyle(Paint.Style.FILL);
-                paint.setColor(0xFFFFFFFF);
-                paint.setAlpha((int) (p.alpha * twinkle * 255));
-                canvas.drawCircle(p.x, p.y, p.size * 0.75f, paint);
-                if (p.z > 1.0f) {
-                    paint.setStyle(Paint.Style.STROKE);
-                    paint.setStrokeWidth(AndroidUtilities.dp(0.8f));
-                    float spike = p.size * 2.6f * twinkle;
-                    canvas.drawLine(p.x - spike, p.y, p.x + spike, p.y, paint);
-                    canvas.drawLine(p.x, p.y - spike, p.x, p.y + spike, paint);
+                int starRgb = p.z > 1.05f ? 0xCFE4FF : (p.z < 0.65f ? 0xFFE8C2 : 0xFFFFFF);
+                if (p.z > 0.98f) {
+                    drawStarFlare(canvas, p.x, p.y, p.size * 0.85f, starRgb, p.alpha * twinkle);
+                } else {
+                    drawRadialGlow(canvas, p.x, p.y, p.size * 1.3f, starRgb, p.alpha * twinkle);
                 }
             }
         }
