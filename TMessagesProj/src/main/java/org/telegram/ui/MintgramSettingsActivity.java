@@ -85,6 +85,7 @@ public class MintgramSettingsActivity extends BaseFragment {
 
     private int badgesHeaderRow;
     private int customAppTitleRow;
+    private int profileBannerRow;
     private int shareMintgramRow;
     private int mintgramStatsRow;
     private int panicLockRow;
@@ -175,6 +176,7 @@ public class MintgramSettingsActivity extends BaseFragment {
 
         badgesHeaderRow = rowCount++;
         customAppTitleRow = rowCount++;
+        profileBannerRow = rowCount++;
         shareMintgramRow = rowCount++;
         mintgramStatsRow = rowCount++;
         panicLockRow = rowCount++;
@@ -332,6 +334,8 @@ public class MintgramSettingsActivity extends BaseFragment {
                 ((TextCheckCell) view).setChecked(MintgramConfig.autoCheckUpdates10m);
             } else if (position == shareMintgramRow) {
                 org.telegram.messenger.MintgramFeatures.shareMintgram(getParentActivity());
+            } else if (position == profileBannerRow) {
+                org.telegram.messenger.MintgramBanners.showBannerPicker(getParentActivity(), getResourceProvider(), this, () -> listAdapter.notifyItemChanged(profileBannerRow));
             } else if (position == customAppTitleRow) {
                 android.widget.EditText edit = new android.widget.EditText(context);
                 edit.setText(MintgramConfig.getAppTitle());
@@ -752,7 +756,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 return 0;
             } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow || position == richPresenceDividerRow || position == atmosphereDividerRow) {
                 return 3;
-            } else if (position == customAppTitleRow || position == shareMintgramRow || position == mintgramStatsRow || position == panicLockRow || position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
+            } else if (position == customAppTitleRow || position == profileBannerRow || position == shareMintgramRow || position == mintgramStatsRow || position == panicLockRow || position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
                 return 2;
             }
             return 1;
@@ -839,6 +843,9 @@ public class MintgramSettingsActivity extends BaseFragment {
                 TextCell cell = (TextCell) holder.itemView;
                 if (position == customAppTitleRow) {
                     cell.setTextAndValueAndIcon("Заголовок списка чатов", MintgramConfig.getAppTitle(), R.drawable.msg_edit, true);
+                } else if (position == profileBannerRow) {
+                    int bId = org.telegram.messenger.MintgramBanners.getMyBannerId();
+                    cell.setTextAndValueAndIcon("Баннер профиля (видят другие)", org.telegram.messenger.MintgramBanners.NAMES[bId], R.drawable.msg_theme, true);
                 } else if (position == shareMintgramRow) {
                     cell.setTextAndIcon("Поделиться Mintgram", R.drawable.msg_share, true);
                 } else if (position == mintgramStatsRow) {
