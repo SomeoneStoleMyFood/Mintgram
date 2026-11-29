@@ -236,6 +236,21 @@ public class MintgramBadges {
         return null;
     }
 
+    public static Bitmap getCircleBitmap(Bitmap src) {
+        if (src == null || src.isRecycled()) return null;
+        int size = Math.min(src.getWidth(), src.getHeight());
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        android.graphics.BitmapShader shader = new android.graphics.BitmapShader(src, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
+        android.graphics.Matrix m = new android.graphics.Matrix();
+        m.setTranslate(-(src.getWidth() - size) / 2f, -(src.getHeight() - size) / 2f);
+        shader.setLocalMatrix(m);
+        p.setShader(shader);
+        c.drawCircle(size / 2f, size / 2f, size / 2f, p);
+        return out;
+    }
+
     public static int drawBadges(Canvas canvas, TLRPC.User user, float startX, float centerY, int sizePx, int spacingPx, View invalidateTarget) {
         List<Badge> list = getBadgesForUser(user);
         if (list.isEmpty()) {
@@ -248,7 +263,8 @@ public class MintgramBadges {
             Bitmap bmp = getBitmap(b.imageUrl, invalidateTarget != null ? invalidateTarget::invalidate : null);
             drawRect.set(x, centerY - half, x + sizePx, centerY + half);
             if (bmp != null) {
-                canvas.drawBitmap(bmp, null, drawRect, bitmapPaint);
+                Bitmap circ = getCircleBitmap(bmp);
+                canvas.drawBitmap(circ != null ? circ : bmp, null, drawRect, bitmapPaint);
             } else {
                 bitmapPaint.setColor(Theme.getColor(Theme.key_chats_actionBackground));
                 canvas.drawCircle(x + half, centerY, half * 0.85f, bitmapPaint);
@@ -273,11 +289,13 @@ public class MintgramBadges {
             Bitmap bmp = getBitmap(badge.imageUrl, () -> {
                 Bitmap loaded = bitmapCache.get(badge.imageUrl);
                 if (loaded != null) {
-                    iv.setImageBitmap(loaded);
+                    Bitmap circ = getCircleBitmap(loaded);
+                    iv.setImageBitmap(circ != null ? circ : loaded);
                 }
             });
             if (bmp != null) {
-                iv.setImageBitmap(bmp);
+                Bitmap circ = getCircleBitmap(bmp);
+                iv.setImageBitmap(circ != null ? circ : bmp);
             } else {
                 iv.setImageResource(R.drawable.msg_info);
             }
@@ -304,11 +322,13 @@ public class MintgramBadges {
         Bitmap bmp = getBitmap(badge.imageUrl, () -> {
             Bitmap loaded = bitmapCache.get(badge.imageUrl);
             if (loaded != null) {
-                badge3D.setImageBitmap(loaded);
+                Bitmap circ = getCircleBitmap(loaded);
+                badge3D.setImageBitmap(circ != null ? circ : loaded);
             }
         });
         if (bmp != null) {
-            badge3D.setImageBitmap(bmp);
+            Bitmap circ = getCircleBitmap(bmp);
+            badge3D.setImageBitmap(circ != null ? circ : bmp);
         } else {
             badge3D.setImageResource(R.drawable.msg_info);
         }

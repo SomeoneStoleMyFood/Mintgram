@@ -4091,11 +4091,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 int myType = ad.getItemViewType(pos);
                 boolean isFirst = pos == 0 || ad.getItemViewType(pos - 1) != myType;
                 boolean isLast = pos == ad.getItemCount() - 1 || ad.getItemViewType(pos + 1) != myType;
-                if (isFirst) topR = dp(18);
-                if (isLast) botR = dp(18);
+                if (isFirst) topR = dp(14);
+                if (isLast) botR = dp(14);
             }
         }
-        rect.set(dp(12), dp(1.5f), getMeasuredWidth() - dp(12), getMeasuredHeight() - dp(1.5f));
+        rect.set(dp(4), dp(1.5f), getMeasuredWidth() - dp(4), getMeasuredHeight() - dp(1.5f));
         m3CardPath.rewind();
         m3CardRadii[0] = m3CardRadii[1] = m3CardRadii[2] = m3CardRadii[3] = topR;
         m3CardRadii[4] = m3CardRadii[5] = m3CardRadii[6] = m3CardRadii[7] = botR;

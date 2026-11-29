@@ -944,7 +944,28 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             return;
         }
 
-        if (useSeparator) {
+        float topR = dp(4);
+        float botR = dp(4);
+        if (getParent() instanceof androidx.recyclerview.widget.RecyclerView) {
+            androidx.recyclerview.widget.RecyclerView rv = (androidx.recyclerview.widget.RecyclerView) getParent();
+            int pos = rv.getChildAdapterPosition(this);
+            androidx.recyclerview.widget.RecyclerView.Adapter<?> ad = rv.getAdapter();
+            if (pos != androidx.recyclerview.widget.RecyclerView.NO_POSITION && ad != null) {
+                int myType = ad.getItemViewType(pos);
+                boolean isFirst = pos == 0 || ad.getItemViewType(pos - 1) != myType;
+                boolean isLast = pos == ad.getItemCount() - 1 || ad.getItemViewType(pos + 1) != myType;
+                if (isFirst) topR = dp(14);
+                if (isLast) botR = dp(14);
+            }
+        }
+        android.graphics.RectF cardRect = AndroidUtilities.rectTmp;
+        cardRect.set(dp(4), dp(1.5f), getMeasuredWidth() - dp(4), getMeasuredHeight() - dp(1.5f));
+        android.graphics.Path cardPath = new android.graphics.Path();
+        cardPath.addRoundRect(cardRect, new float[]{topR, topR, topR, topR, botR, botR, botR, botR}, android.graphics.Path.Direction.CW);
+        Theme.dialogs_pinnedPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+        canvas.drawPath(cardPath, Theme.dialogs_pinnedPaint);
+
+        if (false && useSeparator) {
             Paint dividerPaint = null;
             if (customPaints && resourcesProvider != null) {
                 dividerPaint = resourcesProvider.getPaint(Theme.key_paint_divider);
