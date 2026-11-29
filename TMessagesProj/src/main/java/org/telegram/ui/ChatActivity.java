@@ -1264,6 +1264,8 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_RATE_CALL = 19;
     public final static int OPTION_ADD_STICKER_TO_FAVORITES = 20;
     public final static int OPTION_EDIT_HISTORY = 999;
+    public final static int OPTION_DECRYPT_MINT = 1000;
+    public final static int OPTION_READ_STEALTH = 1001;
     public final static int OPTION_DELETE_STICKER_FROM_FAVORITES = 21;
     public final static int OPTION_COPY_LINK = 22;
     public final static int OPTION_REPORT_CHAT = 23;
@@ -2065,6 +2067,64 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void onMessageSend(CharSequence message, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
+            if (!TextUtils.isEmpty(message)) {
+                String raw = message.toString().trim();
+                if (raw.startsWith(".encrypt")) {
+                    String rest = raw.length() > 8 ? raw.substring(8).trim() : "";
+                    int sp = rest.indexOf(' ');
+                    String key = sp > 0 ? rest.substring(0, sp).trim() : rest;
+                    String body = sp > 0 ? rest.substring(sp + 1).trim() : "";
+                    if (!org.telegram.messenger.MintgramCrypto.isValidKey(key) || TextUtils.isEmpty(body)) {
+                        BulletinFactory.of(ChatActivity.this).createErrorBulletin("Формат: .encrypt <ключ от 1000> <текст>").show();
+                        return;
+                    }
+                } else if (raw.equals(".decrypt") || raw.startsWith(".decrypt ")) {
+                    String rest = raw.length() > 8 ? raw.substring(8).trim() : "";
+                    int sp = rest.indexOf(' ');
+                    String key = sp > 0 ? rest.substring(0, sp).trim() : rest;
+                    CharSequence target = sp > 0 ? rest.substring(sp + 1).trim() : (replyingMessageObject != null && replyingMessageObject.messageOwner != null ? replyingMessageObject.messageOwner.message : null);
+                    if (!org.telegram.messenger.MintgramCrypto.isValidKey(key)) {
+                        BulletinFactory.of(ChatActivity.this).createErrorBulletin("Укажите числовой ключ от 1000").show();
+                        return;
+                    }
+                    if (TextUtils.isEmpty(target)) {
+                        BulletinFactory.of(ChatActivity.this).createErrorBulletin("Ответьте на сообщение или передайте текст").show();
+                        return;
+                    }
+                    String plain = org.telegram.messenger.MintgramCrypto.decrypt(key, target);
+                    if (plain == null) {
+                        BulletinFactory.of(ChatActivity.this).createErrorBulletin("Неверный ключ или сообщение повреждено").show();
+                        return;
+                    }
+                    if (chatActivityEnterView != null) {
+                        chatActivityEnterView.setFieldText("");
+                    }
+                    if (getParentActivity() != null) {
+                        new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                                .setTitle("Расшифровано (Mintgram)")
+                                .setMessage(plain)
+                                .setNeutralButton("Копировать", (d, w) -> {
+                                    AndroidUtilities.addToClipboard(plain);
+                                    BulletinFactory.of(ChatActivity.this).createCopyBulletin("Текст скопирован").show();
+                                })
+                                .setPositiveButton("OK", null)
+                                .show();
+                    }
+                    return;
+                } else if (raw.equals(".mint") || raw.equals(".commands")) {
+                    if (chatActivityEnterView != null) {
+                        chatActivityEnterView.setFieldText("");
+                    }
+                    if (getParentActivity() != null) {
+                        new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                                .setTitle("Команды Mintgram")
+                                .setMessage(".encrypt <ключ>=1000+ <текст>\n.decrypt <ключ> [текст / ответ]\n.stealth <видимый> | <скрытый>\n.smallcaps <текст>\n.wide <текст>\n.clap <текст>\n.flip <текст>\n.spoiler <текст>\n.morse <текст>\n.reverse / .mock / .owo / .shrug")
+                                .setPositiveButton("OK", null)
+                                .show();
+                    }
+                    return;
+                }
+            }
             if (chatListItemAnimator != null) {
                 chatActivityEnterViewAnimateFromTop = chatActivityEnterView.getBackgroundTop();
                 if (chatActivityEnterViewAnimateFromTop != 0) {
@@ -34362,6 +34422,58 @@ public class ChatActivity extends BaseFragment implements
                 presentFragment(fragment);
                 break;
             }
+            case OPTION_DECRYPT_MINT: {
+                if (getParentActivity() != null && selectedObject != null && selectedObject.messageOwner != null) {
+                    android.widget.EditText keyInput = new android.widget.EditText(getParentActivity());
+                    keyInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+                    keyInput.setHint("Ключ (от 1000)");
+                    keyInput.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+                    int pad = AndroidUtilities.dp(20);
+                    android.widget.LinearLayout wrap = new android.widget.LinearLayout(getParentActivity());
+                    wrap.setPadding(pad, AndroidUtilities.dp(8), pad, 0);
+                    wrap.addView(keyInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                    new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                            .setTitle("Расшифровать (Mintgram)")
+                            .setView(wrap)
+                            .setPositiveButton("Расшифровать", (d, w) -> {
+                                String key = keyInput.getText().toString().trim();
+                                String plain = org.telegram.messenger.MintgramCrypto.decrypt(key, selectedObject.messageOwner.message);
+                                if (plain == null) {
+                                    BulletinFactory.of(this).createErrorBulletin("Неверный ключ или сообщение повреждено").show();
+                                } else {
+                                    new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                                            .setTitle("Расшифровано")
+                                            .setMessage(plain)
+                                            .setNeutralButton("Копировать", (d2, w2) -> {
+                                                AndroidUtilities.addToClipboard(plain);
+                                                BulletinFactory.of(this).createCopyBulletin("Текст скопирован").show();
+                                            })
+                                            .setPositiveButton("OK", null)
+                                            .show();
+                                }
+                            })
+                            .setNegativeButton("Отмена", null)
+                            .show();
+                }
+                break;
+            }
+            case OPTION_READ_STEALTH: {
+                if (getParentActivity() != null && selectedObject != null && selectedObject.messageOwner != null) {
+                    String hidden = org.telegram.messenger.MintgramCrypto.decodeStealth(selectedObject.messageOwner.message);
+                    if (!TextUtils.isEmpty(hidden)) {
+                        new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                                .setTitle("Скрытый текст (Mintgram)")
+                                .setMessage(hidden)
+                                .setNeutralButton("Копировать", (d, w) -> {
+                                    AndroidUtilities.addToClipboard(hidden);
+                                    BulletinFactory.of(this).createCopyBulletin("Текст скопирован").show();
+                                })
+                                .setPositiveButton("OK", null)
+                                .show();
+                    }
+                }
+                break;
+            }
             case OPTION_EDIT_HISTORY: {
                 java.util.List<String> hist = org.telegram.messenger.MintgramConfig.getEditHistory(selectedObject.getDialogId(), selectedObject.getId());
                 if (!hist.isEmpty() && getParentActivity() != null) {
@@ -47038,6 +47150,16 @@ public class ChatActivity extends BaseFragment implements
                     items.add("История изменений");
                     options.add(OPTION_EDIT_HISTORY);
                     icons.add(R.drawable.msg_edit);
+                }
+                if (selectedObject.messageOwner != null && org.telegram.messenger.MintgramCrypto.containsEncryptedPayload(selectedObject.messageOwner.message)) {
+                    items.add("Расшифровать (Mintgram)");
+                    options.add(OPTION_DECRYPT_MINT);
+                    icons.add(R.drawable.msg_secret);
+                }
+                if (selectedObject.messageOwner != null && org.telegram.messenger.MintgramCrypto.hasStealthPayload(selectedObject.messageOwner.message)) {
+                    items.add("Скрытый текст (Mintgram)");
+                    options.add(OPTION_READ_STEALTH);
+                    icons.add(R.drawable.msg_info);
                 }
                 if (!isThreadChat() && chatMode != MODE_SCHEDULED && currentChat != null && primaryMessage != null && (currentChat.has_link || primaryMessage.hasReplies()) && currentChat.megagroup && primaryMessage.canViewThread()) {
                     if (primaryMessage.hasReplies()) {

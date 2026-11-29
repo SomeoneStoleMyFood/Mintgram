@@ -328,6 +328,7 @@ public class MintgramPlugins {
         if (TextUtils.isEmpty(text)) {
             return text;
         }
+        text = MintgramCrypto.transformTextCommand(text);
         String trimmed = text.trim();
         if (".shrug".equals(trimmed)) return "¯\\_(ツ)_/¯";
         if (".lenny".equals(trimmed)) return "( ͡° ͜ʖ ͡°)";
