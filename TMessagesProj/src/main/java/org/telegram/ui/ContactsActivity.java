@@ -218,7 +218,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         getContactsController().reloadContactsStatusesMaybe(false);
 
         additionNavigationBarHeight = hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
-        additionFloatingButtonOffset = hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0;
+        additionFloatingButtonOffset = hasMainTabs ? dp(DialogsActivity.MAIN_TABS_MARGIN + 4) : 0;
 
         return true;
     }

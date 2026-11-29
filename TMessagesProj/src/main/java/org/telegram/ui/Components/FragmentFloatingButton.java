@@ -215,6 +215,12 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
         }
     }
 
+    @Override
+    public boolean performClick() {
+        performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+        return super.performClick();
+    }
+
     public static final int SIZE = 56;
 
     public static FrameLayout.LayoutParams createSubButtonLayoutParams() {

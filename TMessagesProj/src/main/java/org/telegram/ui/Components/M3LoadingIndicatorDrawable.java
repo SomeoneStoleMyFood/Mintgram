@@ -55,19 +55,25 @@ public class M3LoadingIndicatorDrawable extends Drawable {
         }
 
         long now = SystemClock.uptimeMillis();
-        float cycle = (now % 2400L) / 2400f;
+        float cycle = (now % 3200L) / 3200f;
         float rotationDeg = cycle * 360f + pullProgress * 180f;
-        float morph = (float) (0.5 + 0.5 * Math.sin(cycle * Math.PI * 4.0));
-        int lobes = 6;
+        float phase = cycle * 4f;
+        int idx = (int) phase % 4;
+        float frac = phase - (int) phase;
+        float smoothFrac = frac * frac * (3f - 2f * frac);
+
+        int[] lobesArr = {4, 8, 5, 4};
+        float[] ampArr = {0.22f, 0.14f, 0.12f, 0.06f};
         float innerRadius = radius * 0.48f;
-        float amp = innerRadius * (0.14f + 0.16f * morph) * (0.4f + 0.6f * pullProgress);
 
         path.rewind();
         int steps = 72;
         for (int i = 0; i <= steps; i++) {
             double theta = (i / (double) steps) * Math.PI * 2.0 + Math.toRadians(rotationDeg);
-            double wave = Math.cos(theta * lobes);
-            float r = innerRadius + amp * (float) wave;
+            double w1 = ampArr[idx] * Math.cos(theta * lobesArr[idx]);
+            int nextIdx = (idx + 1) % 4;
+            double w2 = ampArr[nextIdx] * Math.cos(theta * lobesArr[nextIdx]);
+            float r = innerRadius * (1f + (float) (w1 + (w2 - w1) * smoothFrac) * (0.4f + 0.6f * pullProgress));
             float px = cx + r * (float) Math.cos(theta);
             float py = cy + r * (float) Math.sin(theta);
             if (i == 0) {

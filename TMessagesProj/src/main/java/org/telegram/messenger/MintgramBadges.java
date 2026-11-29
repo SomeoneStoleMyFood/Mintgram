@@ -479,14 +479,16 @@ public class MintgramBadges {
                 float depthPx = AndroidUtilities.dp(10);
                 int layers = 12;
 
-                rimPaint.setColor(Theme.getColor(Theme.key_featuredStickers_addButton, rp));
-                for (int i = 0; i < layers; i++) {
+                rimPaint.setColor(Theme.isCurrentThemeDark() ? 0xFF3C4043 : 0xFFE0E2E5);
+                int start = cos >= 0 ? layers - 1 : 0;
+                int stepDir = cos >= 0 ? -1 : 1;
+                for (int k = 0; k < layers; k++) {
+                    int i = start + k * stepDir;
                     float t = (i / (float) (layers - 1)) - 0.5f;
                     float z = t * depthPx;
                     canvas.save();
                     camera3D.save();
-                    camera3D.setLocation(0, 0, -12);
-                    camera3D.rotateX(12f);
+                    camera3D.setLocation(0, 0, -16);
                     camera3D.rotateY(angleY[0]);
                     camera3D.translate(0, 0, z);
                     camera3D.getMatrix(matrix3D);
@@ -501,18 +503,18 @@ public class MintgramBadges {
                             drawRect.set(cx - radius, cy - radius, cx + radius, cy + radius);
                             canvas.drawBitmap(badgeBmpRef[0], null, drawRect, coinPaint);
                         } else {
-                            coinPaint.setColor(Theme.getColor(Theme.key_chats_actionBackground, rp));
+                            coinPaint.setColor(Theme.getColor(Theme.key_dialogBackgroundGray, rp));
                             canvas.drawCircle(cx, cy, radius, coinPaint);
                             if (badgeBmpRef[0] != null) {
                                 drawRect.set(cx - radius * 0.86f, cy - radius * 0.86f, cx + radius * 0.86f, cy + radius * 0.86f);
                                 canvas.drawBitmap(badgeBmpRef[0], null, drawRect, coinPaint);
                             }
                         }
-                        shinePaint.setColor(0x33FFFFFF);
-                        float shineX = cx + sin * radius * 0.4f;
-                        canvas.drawCircle(shineX, cy - radius * 0.25f, radius * 0.35f, shinePaint);
+                        shinePaint.setColor(0x28FFFFFF);
+                        float shineX = cx + sin * radius * 0.35f;
+                        canvas.drawCircle(shineX, cy - radius * 0.2f, radius * 0.3f, shinePaint);
                     } else {
-                        int shade = (int) (180 + 75 * (1f - Math.abs(t * 2f)));
+                        int shade = (int) (200 + 55 * (1f - Math.abs(t * 2f)));
                         rimPaint.setAlpha(shade);
                         canvas.drawCircle(cx, cy, radius, rimPaint);
                     }

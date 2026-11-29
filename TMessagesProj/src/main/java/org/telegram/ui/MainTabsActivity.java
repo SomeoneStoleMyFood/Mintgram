@@ -120,6 +120,35 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private boolean dropCallsFragmentAfterPageScroll;
 
     private UpdateLayoutWrapper updateLayoutWrapper;
+    public static MainTabsActivity instance;
+    private boolean fabHiddenByScroll = false;
+    private int currentTabPos = 0;
+
+    public void setFabHidden(boolean hidden) {
+        if (fabHiddenByScroll == hidden) return;
+        fabHiddenByScroll = hidden;
+        updateTabsCentering(true);
+    }
+
+    private void updateTabsCentering(boolean animated) {
+        if (tabsView == null || tabsViewWrapper == null) return;
+        Runnable updatePos = () -> {
+            boolean center = (currentTabPos != 0 && currentTabPos != 1) || fabHiddenByScroll;
+            float targetX = center ? Math.max(0f, (tabsViewWrapper.getWidth() - tabsView.getWidth()) / 2f - tabsView.getLeft()) : 0f;
+            if (animated) {
+                tabsView.animate().translationX(targetX).setDuration(280).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
+            } else {
+                tabsView.animate().cancel();
+                tabsView.setTranslationX(targetX);
+            }
+        };
+        if (tabsViewWrapper.getWidth() > 0 && tabsView.getWidth() > 0) {
+            updatePos.run();
+        } else {
+            tabsView.post(updatePos);
+        }
+    }
+
     private FrameLayout tabsViewWrapper;
     private MainTabsLayout tabsView;
     private BlurredBackgroundDrawable tabsViewBackground;
@@ -318,6 +347,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     public View createView(Context context) {
+        instance = this;
         super.createView(context);
         tabletLayout = false;
 
@@ -864,26 +894,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     public GlassTabView[] tabs;
 
     public void selectTab(int position, boolean animated) {
+        currentTabPos = position;
+        if (animated && tabsView != null) {
+            tabsView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+        }
         for (int a = 0; a < tabs.length; a++) {
             GlassTabView tab = tabs[a];
             tab.setSelected(indexToPosition(a) == position, animated);
         }
-        if (tabsView != null && tabsViewWrapper != null) {
-            Runnable updatePos = () -> {
-                float targetX = position == 0 ? 0f : Math.max(0f, (tabsViewWrapper.getWidth() - tabsView.getWidth()) / 2f - tabsView.getLeft());
-                if (animated) {
-                    tabsView.animate().translationX(targetX).setDuration(260).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
-                } else {
-                    tabsView.animate().cancel();
-                    tabsView.setTranslationX(targetX);
-                }
-            };
-            if (tabsViewWrapper.getWidth() > 0 && tabsView.getWidth() > 0) {
-                updatePos.run();
-            } else {
-                tabsView.post(updatePos);
-            }
-        }
+        updateTabsCentering(animated);
     }
 
     public void setGestureSelectedOverride(float animatedPosition, boolean allow) {
