@@ -85,6 +85,8 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int atmosphereHeaderRow;
     private int atmosphereEffectRow;
     private int atmosphereLightingRow;
+    private int atmosphereLightingStrengthRow;
+    private int atmosphereLightingHexRow;
     private int atmosphereIntensityRow;
     private int atmosphereAutoWeatherRow;
     private int atmosphereWeatherInfoRow;
@@ -92,6 +94,7 @@ public class MintgramSettingsActivity extends BaseFragment {
 
     private int pluginsHeaderRow;
     private int importPluginRow;
+    private int pluginLogsRow;
     private int pluginsStartRow;
     private int pluginsEndRow;
 
@@ -151,6 +154,8 @@ public class MintgramSettingsActivity extends BaseFragment {
         atmosphereHeaderRow = rowCount++;
         atmosphereEffectRow = rowCount++;
         atmosphereLightingRow = rowCount++;
+        atmosphereLightingStrengthRow = rowCount++;
+        atmosphereLightingHexRow = rowCount++;
         atmosphereIntensityRow = rowCount++;
         atmosphereAutoWeatherRow = rowCount++;
         atmosphereWeatherInfoRow = rowCount++;
@@ -158,6 +163,7 @@ public class MintgramSettingsActivity extends BaseFragment {
 
         pluginsHeaderRow = rowCount++;
         importPluginRow = rowCount++;
+        pluginLogsRow = rowCount++;
         pluginsStartRow = rowCount;
         rowCount += plugins.size();
         pluginsEndRow = rowCount;
@@ -321,13 +327,43 @@ public class MintgramSettingsActivity extends BaseFragment {
                         })
                         .show();
             } else if (position == atmosphereLightingRow) {
-                CharSequence[] items = {"Выкл", "Мятное сияние", "Тёплый закат", "Холодная ночь", "Неон / Киберпанк"};
+                CharSequence[] items = {"Выкл", "Мятное сияние", "Тёплый закат", "Холодная ночь", "Неон / Киберпанк", "Золотой час", "Северное сияние", "Свой цвет (HEX)"};
                 new AlertDialog.Builder(context)
                         .setTitle("Освещение")
                         .setItems(items, (d, which) -> {
                             org.telegram.messenger.MintgramAtmosphere.setLighting(which);
                             listAdapter.notifyItemChanged(atmosphereLightingRow);
                         })
+                        .show();
+            } else if (position == atmosphereLightingStrengthRow) {
+                CharSequence[] items = {"Очень мягкое (25%)", "Комфортное (55%)", "Насыщенное (85%)"};
+                float[] vals = {0.25f, 0.55f, 0.85f};
+                new AlertDialog.Builder(context)
+                        .setTitle("Яркость освещения")
+                        .setItems(items, (d, which) -> {
+                            org.telegram.messenger.MintgramAtmosphere.setLightingStrength(vals[which]);
+                            listAdapter.notifyItemChanged(atmosphereLightingStrengthRow);
+                        })
+                        .show();
+            } else if (position == atmosphereLightingHexRow) {
+                android.widget.EditText edit = new android.widget.EditText(context);
+                edit.setText(org.telegram.messenger.MintgramAtmosphere.getCustomLightHex());
+                edit.setHint("#43E6A0");
+                edit.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                int pad = AndroidUtilities.dp(20);
+                android.widget.LinearLayout wrap = new android.widget.LinearLayout(context);
+                wrap.setPadding(pad, AndroidUtilities.dp(8), pad, 0);
+                wrap.addView(edit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                new AlertDialog.Builder(context)
+                        .setTitle("Свой цвет освещения (HEX)")
+                        .setView(wrap)
+                        .setPositiveButton("Сохранить", (d, w) -> {
+                            org.telegram.messenger.MintgramAtmosphere.setCustomLightHex(edit.getText().toString().trim());
+                            org.telegram.messenger.MintgramAtmosphere.setLighting(org.telegram.messenger.MintgramAtmosphere.LIGHT_CUSTOM);
+                            listAdapter.notifyItemChanged(atmosphereLightingHexRow);
+                            listAdapter.notifyItemChanged(atmosphereLightingRow);
+                        })
+                        .setNegativeButton("Отмена", null)
                         .show();
             } else if (position == atmosphereIntensityRow) {
                 CharSequence[] items = {"Лёгкая", "Средняя", "Сильная"};
@@ -359,6 +395,18 @@ public class MintgramSettingsActivity extends BaseFragment {
                 intent.setType("*/*");
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 startActivityForResult(Intent.createChooser(intent, "Выберите .plugin"), REQUEST_PICK_PLUGIN);
+            } else if (position == pluginLogsRow) {
+                String logs = MintgramPlugins.getLogs();
+                new AlertDialog.Builder(context)
+                        .setTitle("Логи плагинов")
+                        .setMessage(logs)
+                        .setNeutralButton("Копировать", (d, w) -> {
+                            AndroidUtilities.addToClipboard(logs);
+                            BulletinFactory.of(this).createCopyBulletin("Логи скопированы").show();
+                        })
+                        .setNegativeButton("Очистить", (d, w) -> MintgramPlugins.clearLogs())
+                        .setPositiveButton("OK", null)
+                        .show();
             } else if (position >= pluginsStartRow && position < pluginsEndRow) {
                 MintgramPlugins.PluginInfo info = plugins.get(position - pluginsStartRow);
                 if (info.hasSettings()) {
@@ -447,7 +495,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 return 0;
             } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow || position == richPresenceDividerRow || position == atmosphereDividerRow) {
                 return 3;
-            } else if (position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == importPluginRow) {
+            } else if (position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == importPluginRow || position == pluginLogsRow) {
                 return 2;
             }
             return 1;
@@ -529,17 +577,23 @@ public class MintgramSettingsActivity extends BaseFragment {
                     cell.setTextAndValueAndIcon("Описание (Description)", val, R.drawable.msg_info, true);
                 } else if (position == richPresenceIconRow) {
                     String val = android.text.TextUtils.isEmpty(MintgramConfig.richPresenceIcon) ? "⚡" : MintgramConfig.richPresenceIcon;
-                    cell.setTextAndValueAndIcon("Иконка статуса", val, R.drawable.msg_emoji_smile, false);
+                    cell.setTextAndValueAndIcon("Иконка статуса", val, R.drawable.msg_sticker, false);
                 } else if (position == atmosphereEffectRow) {
                     cell.setTextAndValueAndIcon("Частицы и эффекты", org.telegram.messenger.MintgramAtmosphere.getEffectName(org.telegram.messenger.MintgramAtmosphere.getEffect()), R.drawable.msg_theme, true);
                 } else if (position == atmosphereLightingRow) {
                     cell.setTextAndValueAndIcon("Освещение / Подсветка", org.telegram.messenger.MintgramAtmosphere.getLightingName(org.telegram.messenger.MintgramAtmosphere.getLighting()), R.drawable.msg_colors, true);
+                } else if (position == atmosphereLightingStrengthRow) {
+                    cell.setTextAndValueAndIcon("Яркость освещения", org.telegram.messenger.MintgramAtmosphere.getLightingStrengthName(), R.drawable.msg_settings_old, true);
+                } else if (position == atmosphereLightingHexRow) {
+                    cell.setTextAndValueAndIcon("Свой цвет (HEX)", org.telegram.messenger.MintgramAtmosphere.getCustomLightHex(), R.drawable.msg_edit, true);
                 } else if (position == atmosphereIntensityRow) {
                     cell.setTextAndValueAndIcon("Интенсивность", org.telegram.messenger.MintgramAtmosphere.getIntensityName(org.telegram.messenger.MintgramAtmosphere.getIntensity()), R.drawable.msg_settings_old, true);
                 } else if (position == atmosphereWeatherInfoRow) {
                     cell.setTextAndValueAndIcon("Обновить погоду", org.telegram.messenger.MintgramAtmosphere.getWeatherSummary(), R.drawable.msg_retry, false);
                 } else if (position == importPluginRow) {
-                    cell.setTextAndIcon("Импортировать .plugin", R.drawable.msg_add, !plugins.isEmpty());
+                    cell.setTextAndIcon("Импортировать .plugin", R.drawable.msg_add, true);
+                } else if (position == pluginLogsRow) {
+                    cell.setTextAndIcon("Логи плагинов", R.drawable.msg_info, !plugins.isEmpty());
                 }
             }
         }

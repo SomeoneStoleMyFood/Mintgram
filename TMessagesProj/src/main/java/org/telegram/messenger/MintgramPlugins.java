@@ -59,6 +59,24 @@ public class MintgramPlugins {
     private static final String PREFS = "mintgram_plugins";
     private static final Pattern META_PATTERN = Pattern.compile("__(id|name|description|author|version)__\\s*=\\s*[\"']([^\"']*)[\"']");
     private static boolean pythonInitialized = false;
+    private static final StringBuilder LOG_BUFFER = new StringBuilder();
+
+    public static synchronized void appendLog(String msg) {
+        if (TextUtils.isEmpty(msg)) return;
+        String time = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(new java.util.Date());
+        LOG_BUFFER.append("[").append(time).append("] ").append(msg).append("\n");
+        if (LOG_BUFFER.length() > 16384) {
+            LOG_BUFFER.delete(0, LOG_BUFFER.length() - 12000);
+        }
+    }
+
+    public static synchronized String getLogs() {
+        return LOG_BUFFER.length() == 0 ? "Логов пока нет." : LOG_BUFFER.toString();
+    }
+
+    public static synchronized void clearLogs() {
+        LOG_BUFFER.setLength(0);
+    }
 
     public static synchronized void init() {
         if (ApplicationLoader.applicationContext == null) {

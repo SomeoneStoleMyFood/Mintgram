@@ -3,7 +3,10 @@ from android_utils import _PyRunnable
 
 LaunchActivity = jclass("org.telegram.ui.LaunchActivity")
 UserConfig = jclass("org.telegram.messenger.UserConfig")
+AccountInstance = jclass("org.telegram.messenger.AccountInstance")
 MessagesController = jclass("org.telegram.messenger.MessagesController")
+MessagesStorage = jclass("org.telegram.messenger.MessagesStorage")
+ConnectionsManager = jclass("org.telegram.tgnet.ConnectionsManager")
 SendMessagesHelper = jclass("org.telegram.messenger.SendMessagesHelper")
 Utilities = jclass("org.telegram.messenger.Utilities")
 
@@ -15,12 +18,24 @@ def get_last_fragment():
         return None
 
 
+def get_account_instance():
+    return AccountInstance.getInstance(UserConfig.selectedAccount)
+
+
 def get_user_config():
     return UserConfig.getInstance(UserConfig.selectedAccount)
 
 
 def get_messages_controller():
     return MessagesController.getInstance(UserConfig.selectedAccount)
+
+
+def get_messages_storage():
+    return MessagesStorage.getInstance(UserConfig.selectedAccount)
+
+
+def get_connections_manager():
+    return ConnectionsManager.getInstance(UserConfig.selectedAccount)
 
 
 def get_send_messages_helper():

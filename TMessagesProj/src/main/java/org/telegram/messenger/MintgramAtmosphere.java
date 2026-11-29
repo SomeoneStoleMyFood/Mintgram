@@ -2,6 +2,7 @@ package org.telegram.messenger;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.text.TextUtils;
 
 import org.json.JSONArray;
@@ -28,6 +29,9 @@ public class MintgramAtmosphere {
     public static final int LIGHT_SUNSET = 2;
     public static final int LIGHT_NIGHT = 3;
     public static final int LIGHT_NEON = 4;
+    public static final int LIGHT_GOLDEN = 5;
+    public static final int LIGHT_AURORA = 6;
+    public static final int LIGHT_CUSTOM = 7;
 
     private static final String PREFS = "mintgram_atmosphere";
     private static Runnable onUpdateListener;
@@ -65,6 +69,34 @@ public class MintgramAtmosphere {
     public static void setLighting(int lighting) {
         prefs().edit().putInt("lighting", lighting).apply();
         notifyChanged();
+    }
+
+    public static float getLightingStrength() {
+        return prefs().getFloat("lighting_strength", 0.55f);
+    }
+
+    public static void setLightingStrength(float strength) {
+        prefs().edit().putFloat("lighting_strength", Math.max(0.15f, Math.min(1f, strength))).apply();
+        notifyChanged();
+    }
+
+    public static String getCustomLightHex() {
+        return prefs().getString("lighting_hex", "#43E6A0");
+    }
+
+    public static void setCustomLightHex(String hex) {
+        prefs().edit().putString("lighting_hex", TextUtils.isEmpty(hex) ? "#43E6A0" : hex).apply();
+        notifyChanged();
+    }
+
+    public static int getCustomLightColor() {
+        try {
+            String h = getCustomLightHex().trim();
+            if (!h.startsWith("#")) h = "#" + h;
+            return Color.parseColor(h);
+        } catch (Throwable e) {
+            return 0xFF43E6A0;
+        }
     }
 
     public static int getIntensity() {
@@ -112,8 +144,18 @@ public class MintgramAtmosphere {
             case LIGHT_SUNSET: return "Тёплый закат";
             case LIGHT_NIGHT: return "Холодная ночь";
             case LIGHT_NEON: return "Неон / Киберпанк";
+            case LIGHT_GOLDEN: return "Золотой час";
+            case LIGHT_AURORA: return "Северное сияние";
+            case LIGHT_CUSTOM: return "Свой цвет (" + getCustomLightHex() + ")";
             default: return "Выкл";
         }
+    }
+
+    public static String getLightingStrengthName() {
+        float s = getLightingStrength();
+        if (s < 0.38f) return "Мягкое (" + Math.round(s * 100) + "%)";
+        if (s > 0.72f) return "Насыщенное (" + Math.round(s * 100) + "%)";
+        return "Комфортное (" + Math.round(s * 100) + "%)";
     }
 
     public static String getIntensityName(int intensity) {

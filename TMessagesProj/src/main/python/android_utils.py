@@ -2,7 +2,10 @@ from java import jclass, dynamic_proxy
 
 AndroidUtilities = jclass("org.telegram.messenger.AndroidUtilities")
 FileLog = jclass("org.telegram.messenger.FileLog")
+Log = jclass("android.util.Log")
+MintgramPlugins = jclass("org.telegram.messenger.MintgramPlugins")
 Runnable = jclass("java.lang.Runnable")
+R = jclass("org.telegram.messenger.R")
 
 
 class _PyRunnable(dynamic_proxy(Runnable)):
@@ -30,7 +33,10 @@ def dp(value):
 
 
 def log(msg):
+    text = f"[MintgramPlugin] {msg}"
     try:
-        FileLog.d(f"[MintgramPlugin] {msg}")
+        Log.d("MintgramPlugin", str(msg))
+        MintgramPlugins.appendLog(str(msg))
+        FileLog.d(text)
     except Exception:
-        print(f"[MintgramPlugin] {msg}")
+        print(text)

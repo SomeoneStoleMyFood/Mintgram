@@ -23,6 +23,10 @@ class Input:
         self.icon = icon
 
 
+class EditText(Input):
+    pass
+
+
 class Selector:
     def __init__(self, key="", text="", default=0, items=None, on_change=None, icon=None):
         self.key = key
