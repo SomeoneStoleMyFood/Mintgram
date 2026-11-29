@@ -545,6 +545,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private boolean isInLandscapeMode;
     private boolean allowPullingDown;
     private boolean isPulledDown;
+    private Runnable triggerBadgeRefresh;
 
     private final Paint whitePaint = new Paint();
 
@@ -905,6 +906,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     public static class AvatarImageView extends BackupImageView implements SizeNotifierFrameLayout.IViewWithInvalidateCallback {
 
         private boolean isPulledDown;
+    private Runnable triggerBadgeRefresh;
         private float blurSizeFraction;
         private float avatarScale;
         public boolean isMetaballWorking = false;
@@ -4278,7 +4280,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (!allowPullingDown && canScroll > dy) {
                         dy = canScroll;
                         if (avatarsViewPager.hasImages() && avatarImage.getImageReceiver().hasNotThumb() && !AndroidUtilities.isAccessibilityScreenReaderEnabled() && (!isInLandscapeMode && !AndroidUtilities.isTablet() || hasMainTabs)) {
-                            allowPullingDown = avatarBig == null;
+                            allowPullingDown = false;
+                        }
+                        if (dy < -dp(8) && triggerBadgeRefresh != null) {
+                            triggerBadgeRefresh.run();
                         }
                     } else if (allowPullingDown) {
                         if (dy >= canScroll) {
@@ -5375,9 +5380,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 return;
             }
-            if (expandAvatar()) {
-                return;
-            }
             openAvatar();
         });
         avatarImage.setHasStories(needInsetForStories());
@@ -5534,6 +5536,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarContainer2.addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 109, -6, 0, 0));
         final FrameLayout mintgramBadgesContainer = new FrameLayout(context);
         avatarContainer2.addView(mintgramBadgesContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 28, Gravity.LEFT | Gravity.TOP, 109, 28, 16, 0));
+        final org.telegram.ui.Components.M3LoadingIndicatorDrawable m3BadgeRefreshDrawable = new org.telegram.ui.Components.M3LoadingIndicatorDrawable();
+        final ImageView badgeRefreshIndicator = new ImageView(context) {
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                if (getVisibility() == View.VISIBLE) {
+                    invalidate();
+                }
+            }
+        };
+        badgeRefreshIndicator.setImageDrawable(m3BadgeRefreshDrawable);
+        badgeRefreshIndicator.setVisibility(View.GONE);
+        contentView.addView(badgeRefreshIndicator, LayoutHelper.createFrame(44, 44, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 72, 0, 0));
+
         Runnable refreshBadges = () -> {
             mintgramBadgesContainer.removeAllViews();
             TLRPC.User badgeUser = userId != 0 ? getMessagesController().getUser(userId) : getUserConfig().getCurrentUser();
@@ -5546,6 +5562,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 mintgramBadgesContainer.setVisibility(View.VISIBLE);
                 mintgramBadgesContainer.bringToFront();
             }
+        };
+        triggerBadgeRefresh = () -> {
+            if (badgeRefreshIndicator.getVisibility() == View.VISIBLE) {
+                return;
+            }
+            m3BadgeRefreshDrawable.updateColors();
+            badgeRefreshIndicator.setVisibility(View.VISIBLE);
+            badgeRefreshIndicator.bringToFront();
+            org.telegram.messenger.MintgramBadges.fetchAsync(() -> {
+                refreshBadges.run();
+                AndroidUtilities.runOnUIThread(() -> badgeRefreshIndicator.setVisibility(View.GONE), 400);
+            });
         };
         refreshBadges.run();
         org.telegram.messenger.MintgramBadges.fetchAsync(refreshBadges);
