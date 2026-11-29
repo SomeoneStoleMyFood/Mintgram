@@ -745,11 +745,11 @@ public class SharedConfig {
     }
 
     public static boolean isAutoplayVideo() {
-        return LiteMode.isEnabled(LiteMode.FLAG_AUTOPLAY_VIDEOS);
+        return !MintgramConfig.disableVideoAutoPlay && LiteMode.isEnabled(LiteMode.FLAG_AUTOPLAY_VIDEOS);
     }
 
     public static boolean isAutoplayGifs() {
-        return LiteMode.isEnabled(LiteMode.FLAG_AUTOPLAY_GIFS);
+        return !MintgramConfig.disableGifAutoPlay && LiteMode.isEnabled(LiteMode.FLAG_AUTOPLAY_GIFS);
     }
 
     public static boolean isPassportConfigLoaded() {
@@ -1758,7 +1758,7 @@ public class SharedConfig {
     }
 
     public static boolean chatBlurEnabled() {
-        return canBlurChat() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
+        return !MintgramConfig.disableBlur && canBlurChat() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
     }
 
     public static class BackgroundActivityPrefs {

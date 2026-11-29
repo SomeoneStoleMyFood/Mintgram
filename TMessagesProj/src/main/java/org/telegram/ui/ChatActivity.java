@@ -38027,6 +38027,9 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public boolean isSwipeBackEnabled(MotionEvent event) {
+        if (org.telegram.messenger.MintgramConfig.disableSwipeBack) {
+            return false;
+        }
         if (chatMode == MODE_QUICK_REPLIES && (messages.isEmpty() || threadMessageId == 0)) {
             return false;
         }

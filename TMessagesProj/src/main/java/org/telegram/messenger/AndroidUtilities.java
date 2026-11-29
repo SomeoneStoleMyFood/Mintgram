@@ -2499,6 +2499,9 @@ public class AndroidUtilities {
     }
 
     public static Typeface getTypeface(String assetPath) {
+        if (MintgramConfig.useSystemFont && assetPath != null) {
+            return (assetPath.contains("bold") || assetPath.contains("medium")) ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;
+        }
         synchronized (typefaceCache) {
             if (!typefaceCache.containsKey(assetPath)) {
                 try {
@@ -6581,6 +6584,9 @@ public class AndroidUtilities {
     }
 
     public static void vibrateClick(View view) {
+        if (MintgramConfig.disableVibration) {
+            return;
+        }
         try {
             Context ctx = view != null ? view.getContext() : ApplicationLoader.applicationContext;
             if (Build.VERSION.SDK_INT >= 29 && ctx != null) {

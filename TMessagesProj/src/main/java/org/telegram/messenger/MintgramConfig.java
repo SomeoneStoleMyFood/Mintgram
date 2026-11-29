@@ -38,6 +38,13 @@ public class MintgramConfig {
     public static boolean hideCameraFab;
     public static boolean hidePremiumPromo;
     public static boolean autoCheckUpdates10m = true;
+    public static boolean disableVideoAutoPlay;
+    public static boolean disableGifAutoPlay;
+    public static boolean disableBlur;
+    public static boolean disableVibration;
+    public static boolean hideSponsoredMessages;
+    public static boolean useSystemFont;
+    public static boolean disableSwipeBack;
 
     public static boolean richPresenceEnabled;
     public static boolean richPresenceMusic;
@@ -108,6 +115,13 @@ public class MintgramConfig {
             hideCameraFab = p.getBoolean("hideCameraFab", false);
             hidePremiumPromo = p.getBoolean("hidePremiumPromo", false);
             autoCheckUpdates10m = p.getBoolean("autoCheckUpdates10m", true);
+            disableVideoAutoPlay = p.getBoolean("disableVideoAutoPlay", false);
+            disableGifAutoPlay = p.getBoolean("disableGifAutoPlay", false);
+            disableBlur = p.getBoolean("disableBlur", false);
+            disableVibration = p.getBoolean("disableVibration", false);
+            hideSponsoredMessages = p.getBoolean("hideSponsoredMessages", false);
+            useSystemFont = p.getBoolean("useSystemFont", false);
+            disableSwipeBack = p.getBoolean("disableSwipeBack", false);
 
             richPresenceEnabled = p.getBoolean("richPresenceEnabled", true);
             richPresenceMusic = p.getBoolean("richPresenceMusic", true);
@@ -164,6 +178,13 @@ public class MintgramConfig {
             case "hideCameraFab": hideCameraFab = val; break;
             case "hidePremiumPromo": hidePremiumPromo = val; break;
             case "autoCheckUpdates10m": autoCheckUpdates10m = val; break;
+            case "disableVideoAutoPlay": disableVideoAutoPlay = val; break;
+            case "disableGifAutoPlay": disableGifAutoPlay = val; break;
+            case "disableBlur": disableBlur = val; break;
+            case "disableVibration": disableVibration = val; break;
+            case "hideSponsoredMessages": hideSponsoredMessages = val; break;
+            case "useSystemFont": useSystemFont = val; break;
+            case "disableSwipeBack": disableSwipeBack = val; break;
             case "richPresenceEnabled": richPresenceEnabled = val; break;
             case "richPresenceMusic": richPresenceMusic = val; break;
             case "richPresenceSyncBio": richPresenceSyncBio = val; break;

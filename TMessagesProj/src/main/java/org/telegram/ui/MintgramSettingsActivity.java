@@ -74,11 +74,17 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int keepScreenOnRow;
     private int hideCameraFabRow;
     private int hidePremiumPromoRow;
+    private int disableVideoAutoPlayRow;
+    private int disableGifAutoPlayRow;
+    private int disableBlurRow;
+    private int disableVibrationRow;
+    private int hideSponsoredRow;
+    private int useSystemFontRow;
+    private int disableSwipeBackRow;
     private int customDividerRow;
 
     private int badgesHeaderRow;
     private int customAppTitleRow;
-    private int all100FeaturesRow;
     private int shareMintgramRow;
     private int mintgramStatsRow;
     private int panicLockRow;
@@ -158,11 +164,17 @@ public class MintgramSettingsActivity extends BaseFragment {
         keepScreenOnRow = rowCount++;
         hideCameraFabRow = rowCount++;
         hidePremiumPromoRow = rowCount++;
+        disableVideoAutoPlayRow = rowCount++;
+        disableGifAutoPlayRow = rowCount++;
+        disableBlurRow = rowCount++;
+        disableVibrationRow = rowCount++;
+        hideSponsoredRow = rowCount++;
+        useSystemFontRow = rowCount++;
+        disableSwipeBackRow = rowCount++;
         customDividerRow = rowCount++;
 
         badgesHeaderRow = rowCount++;
         customAppTitleRow = rowCount++;
-        all100FeaturesRow = rowCount++;
         shareMintgramRow = rowCount++;
         mintgramStatsRow = rowCount++;
         panicLockRow = rowCount++;
@@ -294,66 +306,32 @@ public class MintgramSettingsActivity extends BaseFragment {
             } else if (position == hidePremiumPromoRow) {
                 MintgramConfig.setBool("hidePremiumPromo", !MintgramConfig.hidePremiumPromo);
                 ((TextCheckCell) view).setChecked(MintgramConfig.hidePremiumPromo);
+            } else if (position == disableVideoAutoPlayRow) {
+                MintgramConfig.setBool("disableVideoAutoPlay", !MintgramConfig.disableVideoAutoPlay);
+                ((TextCheckCell) view).setChecked(MintgramConfig.disableVideoAutoPlay);
+            } else if (position == disableGifAutoPlayRow) {
+                MintgramConfig.setBool("disableGifAutoPlay", !MintgramConfig.disableGifAutoPlay);
+                ((TextCheckCell) view).setChecked(MintgramConfig.disableGifAutoPlay);
+            } else if (position == disableBlurRow) {
+                MintgramConfig.setBool("disableBlur", !MintgramConfig.disableBlur);
+                ((TextCheckCell) view).setChecked(MintgramConfig.disableBlur);
+            } else if (position == disableVibrationRow) {
+                MintgramConfig.setBool("disableVibration", !MintgramConfig.disableVibration);
+                ((TextCheckCell) view).setChecked(MintgramConfig.disableVibration);
+            } else if (position == hideSponsoredRow) {
+                MintgramConfig.setBool("hideSponsoredMessages", !MintgramConfig.hideSponsoredMessages);
+                ((TextCheckCell) view).setChecked(MintgramConfig.hideSponsoredMessages);
+            } else if (position == useSystemFontRow) {
+                MintgramConfig.setBool("useSystemFont", !MintgramConfig.useSystemFont);
+                ((TextCheckCell) view).setChecked(MintgramConfig.useSystemFont);
+            } else if (position == disableSwipeBackRow) {
+                MintgramConfig.setBool("disableSwipeBack", !MintgramConfig.disableSwipeBack);
+                ((TextCheckCell) view).setChecked(MintgramConfig.disableSwipeBack);
             } else if (position == autoCheckUpdatesRow) {
                 MintgramConfig.setBool("autoCheckUpdates10m", !MintgramConfig.autoCheckUpdates10m);
                 ((TextCheckCell) view).setChecked(MintgramConfig.autoCheckUpdates10m);
             } else if (position == shareMintgramRow) {
                 org.telegram.messenger.MintgramFeatures.shareMintgram(getParentActivity());
-            } else if (position == all100FeaturesRow) {
-                String catalog = org.telegram.messenger.MintgramFeatures.getAllFeaturesCatalog();
-                android.app.Dialog fullDialog = new android.app.Dialog(context, android.R.style.Theme_DeviceDefault_NoActionBar);
-                android.widget.LinearLayout root = new android.widget.LinearLayout(context);
-                root.setOrientation(android.widget.LinearLayout.VERTICAL);
-                root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-                root.setFitsSystemWindows(true);
-
-                android.widget.LinearLayout topBar = new android.widget.LinearLayout(context);
-                topBar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-                topBar.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                topBar.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(12));
-                topBar.setBackgroundColor(Theme.getColor(Theme.key_actionBarDefault));
-
-                android.widget.TextView titleTv = new android.widget.TextView(context);
-                titleTv.setText("100 фишек Mintgram");
-                titleTv.setTextColor(Theme.getColor(Theme.key_actionBarDefaultTitle));
-                titleTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 18);
-                titleTv.setTypeface(AndroidUtilities.bold());
-                topBar.addView(titleTv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
-
-                android.widget.TextView shareBtn = new android.widget.TextView(context);
-                shareBtn.setText("Поделиться");
-                shareBtn.setTextColor(Theme.getColor(Theme.key_actionBarDefaultTitle));
-                shareBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
-                shareBtn.setTypeface(AndroidUtilities.bold());
-                shareBtn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(6));
-                shareBtn.setOnClickListener(bv -> org.telegram.messenger.MintgramFeatures.shareMintgram(getParentActivity()));
-                topBar.addView(shareBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-
-                android.widget.TextView closeBtn = new android.widget.TextView(context);
-                closeBtn.setText("Закрыть");
-                closeBtn.setTextColor(Theme.getColor(Theme.key_actionBarDefaultTitle));
-                closeBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
-                closeBtn.setTypeface(AndroidUtilities.bold());
-                closeBtn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(6));
-                closeBtn.setOnClickListener(bv -> fullDialog.dismiss());
-                topBar.addView(closeBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-                root.addView(topBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-                android.widget.TextView catTv = new android.widget.TextView(context);
-                catTv.setText(catalog);
-                catTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-                catTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
-                catTv.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(20));
-
-                android.widget.ScrollView sv = new android.widget.ScrollView(context);
-                sv.addView(catTv, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-                root.addView(sv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 0, 1f));
-
-                fullDialog.setContentView(root);
-                if (fullDialog.getWindow() != null) {
-                    fullDialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT);
-                }
-                fullDialog.show();
             } else if (position == customAppTitleRow) {
                 android.widget.EditText edit = new android.widget.EditText(context);
                 edit.setText(MintgramConfig.getAppTitle());
@@ -774,7 +752,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 return 0;
             } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow || position == richPresenceDividerRow || position == atmosphereDividerRow) {
                 return 3;
-            } else if (position == customAppTitleRow || position == all100FeaturesRow || position == shareMintgramRow || position == mintgramStatsRow || position == panicLockRow || position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
+            } else if (position == customAppTitleRow || position == shareMintgramRow || position == mintgramStatsRow || position == panicLockRow || position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
                 return 2;
             }
             return 1;
@@ -835,7 +813,14 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == disableArchiveSwipeRow) cell.setTextAndCheck("Откл. свайп чата в архив", MintgramConfig.disableArchiveSwipe, true);
                 else if (position == keepScreenOnRow) cell.setTextAndCheck("Не гасить экран в чатах", MintgramConfig.keepScreenOnInChat, true);
                 else if (position == hideCameraFabRow) cell.setTextAndCheck("Скрыть кнопку камеры на главном", MintgramConfig.hideCameraFab, true);
-                else if (position == hidePremiumPromoRow) cell.setTextAndCheck("Скрыть рекламу Telegram Premium", MintgramConfig.hidePremiumPromo, false);
+                else if (position == hidePremiumPromoRow) cell.setTextAndCheck("Скрыть рекламу Telegram Premium", MintgramConfig.hidePremiumPromo, true);
+                else if (position == disableVideoAutoPlayRow) cell.setTextAndCheck("Откл. автовоспроизведение видео", MintgramConfig.disableVideoAutoPlay, true);
+                else if (position == disableGifAutoPlayRow) cell.setTextAndCheck("Откл. автовоспроизведение GIF", MintgramConfig.disableGifAutoPlay, true);
+                else if (position == disableBlurRow) cell.setTextAndCheck("Откл. размытие (Blur)", MintgramConfig.disableBlur, true);
+                else if (position == disableVibrationRow) cell.setTextAndCheck("Откл. виброотдачу в клиенте", MintgramConfig.disableVibration, true);
+                else if (position == hideSponsoredRow) cell.setTextAndCheck("Скрыть рекламные посты в каналах", MintgramConfig.hideSponsoredMessages, true);
+                else if (position == useSystemFontRow) cell.setTextAndCheck("Системный шрифт", MintgramConfig.useSystemFont, true);
+                else if (position == disableSwipeBackRow) cell.setTextAndCheck("Откл. свайп назад в чатах", MintgramConfig.disableSwipeBack, false);
                 else if (position == autoCheckUpdatesRow) cell.setTextAndCheck("Автопроверка обновлений (10 мин)", MintgramConfig.autoCheckUpdates10m, true);
                 else if (position == richPresenceEnabledRow) cell.setTextAndCheck("Показывать Rich Presence в профиле", MintgramConfig.richPresenceEnabled, true);
                 else if (position == richPresenceMusicRow) cell.setTextAndCheck("Отслеживать музыку", MintgramConfig.richPresenceMusic, true);
@@ -854,8 +839,6 @@ public class MintgramSettingsActivity extends BaseFragment {
                 TextCell cell = (TextCell) holder.itemView;
                 if (position == customAppTitleRow) {
                     cell.setTextAndValueAndIcon("Заголовок списка чатов", MintgramConfig.getAppTitle(), R.drawable.msg_edit, true);
-                } else if (position == all100FeaturesRow) {
-                    cell.setTextAndValueAndIcon("Все 100 фишек Mintgram", "Каталог", R.drawable.msg_info, true);
                 } else if (position == shareMintgramRow) {
                     cell.setTextAndIcon("Поделиться Mintgram", R.drawable.msg_share, true);
                 } else if (position == mintgramStatsRow) {
