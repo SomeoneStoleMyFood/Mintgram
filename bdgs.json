@@ -18,33 +18,39 @@
     "Image": "https://i.pinimg.com/736x/d2/32/bd/d232bdbf814c426a2fb15e8f17946a19.jpg"
   },
   {
-    "Name": "Doggo",
-    "Description": "Хороший мальчик из мемов",
-    "Owner": "someonestolemyfood",
-    "Image": "https://cdn.pfps.gg/pfps/2356-dog-memes.png"
-  },
-  {
-    "Name": "Sus Doge",
-    "Description": "Подозрительно смотрит на твой код",
-    "Owner": "someonestolemyfood",
-    "Image": "https://cdn.pfps.gg/pfps/2496-dog-memes.png"
-  },
-  {
-    "Name": "Brainrot",
-    "Description": "После 10 часов компиляции",
-    "Owner": "someonestolemyfood",
-    "Image": "https://cdn.pfps.gg/pfps/1875-memes-profile-photo.png"
-  },
-  {
     "Name": "Chill Guy",
     "Description": "Просто чиллит на Material You",
     "Owner": "someonestolemyfood",
     "Image": "https://cdn.pfps.gg/pfps/2594-dog-memes.png"
   },
   {
-    "Name": "Meme Lord",
-    "Description": "Коллекционер мемных бейджей",
+    "Name": "Шок Кот",
+    "Description": "Увидел размер APK в 77 МБ",
     "Owner": "someonestolemyfood",
-    "Image": "https://cdn.pfps.gg/pfps/2066-memes.png"
+    "Image": "https://cdn.pfps.gg/pfps/38564-347601-cat.jpeg"
+  },
+  {
+    "Name": "Испуганный Кот",
+    "Description": "Когда пропали все текстуры",
+    "Owner": "someonestolemyfood",
+    "Image": "https://cdn.pfps.gg/pfps/40721-222709-cat.png"
+  },
+  {
+    "Name": "Паника Кот",
+    "Description": "Забыл закрыть скобку в Java",
+    "Owner": "someonestolemyfood",
+    "Image": "https://cdn.pfps.gg/pfps/44482-805794-cat.jpeg"
+  },
+  {
+    "Name": "Аааа Кот",
+    "Description": "Сборка упала на R8",
+    "Owner": "someonestolemyfood",
+    "Image": "https://cdn.pfps.gg/pfps/48061-400674-cat.png"
+  },
+  {
+    "Name": "Мяу Шок",
+    "Description": "Кто трогал прод?!",
+    "Owner": "someonestolemyfood",
+    "Image": "https://cdn.pfps.gg/pfps/54741-364094-becausecats.png"
   }
 ]
