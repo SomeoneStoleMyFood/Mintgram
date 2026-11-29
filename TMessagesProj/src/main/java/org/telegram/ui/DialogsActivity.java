@@ -3437,7 +3437,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
                 statusDrawable.center = true;
                 logoDrawable = null;
-                actionBar.setTitle("Mintgram", statusDrawable);
+                actionBar.setTitle(org.telegram.messenger.MintgramConfig.getAppTitle(), statusDrawable);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
             if (folderId == 0) {

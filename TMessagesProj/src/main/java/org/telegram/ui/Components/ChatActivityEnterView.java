@@ -7563,7 +7563,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     if (parentActivity != null) {
                         new AlertDialog.Builder(parentActivity, resourcesProvider)
                                 .setTitle("Команды Mintgram")
-                                .setMessage(".encrypt <ключ>=1000+ <текст>\n.decrypt <ключ> [текст / ответ]\n.stealth <видимый> | <скрытый>\n.smallcaps <текст>\n.wide <текст>\n.clap <текст>\n.flip <текст>\n.spoiler <текст>\n.morse <текст>\n.reverse / .mock / .owo / .shrug")
+                                .setMessage(".encrypt <ключ>=1000+ <текст>\n.decrypt <ключ> [текст / ответ]\n.stealth <видимый> | <скрытый>\n.smallcaps / .wide / .clap / .flip / .spoiler\n.morse / .translit / .zalgo / .binary / .unbinary\n.calc <выражение> / .coin / .roll [N] / .8ball / .time\n.reverse / .mock / .owo / .shrug / .lenny / .tableflip")
                                 .setPositiveButton("OK", null)
                                 .show();
                     }

@@ -38,6 +38,9 @@ public class MintgramConfig {
     public static String richPresenceDescription = "";
     public static String richPresenceIcon = "⚡";
     public static String richPresenceIconPath = "";
+    public static String customAppTitle = "Mintgram";
+    public static int sentMessagesCount;
+    public static int encryptedMessagesCount;
 
     private static final Set<Long> deletedMessageIds = ConcurrentHashMap.newKeySet();
     private static boolean loaded = false;
@@ -75,6 +78,9 @@ public class MintgramConfig {
             richPresenceDescription = p.getString("richPresenceDescription", "На связи");
             richPresenceIcon = p.getString("richPresenceIcon", "⚡");
             richPresenceIconPath = p.getString("richPresenceIconPath", "");
+            customAppTitle = p.getString("customAppTitle", "Mintgram");
+            sentMessagesCount = p.getInt("sentMessagesCount", 0);
+            encryptedMessagesCount = p.getInt("encryptedMessagesCount", 0);
 
             Set<String> savedDeleted = p.getStringSet("deletedMessageIds", Collections.emptySet());
             for (String s : savedDeleted) {
@@ -129,6 +135,24 @@ public class MintgramConfig {
             richPresenceIcon = safe;
         } else if ("richPresenceIconPath".equals(key)) {
             richPresenceIconPath = safe;
+        } else if ("customAppTitle".equals(key)) {
+            customAppTitle = safe;
+        }
+    }
+
+    public static String getAppTitle() {
+        ensureLoaded();
+        return android.text.TextUtils.isEmpty(customAppTitle) ? "Mintgram" : customAppTitle;
+    }
+
+    public static void incrementStat(String key) {
+        ensureLoaded();
+        if ("sent".equals(key)) {
+            sentMessagesCount++;
+            edit().putInt("sentMessagesCount", sentMessagesCount).apply();
+        } else if ("encrypted".equals(key)) {
+            encryptedMessagesCount++;
+            edit().putInt("encryptedMessagesCount", encryptedMessagesCount).apply();
         }
     }
 

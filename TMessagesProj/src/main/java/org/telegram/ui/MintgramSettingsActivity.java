@@ -71,6 +71,9 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int customDividerRow;
 
     private int badgesHeaderRow;
+    private int customAppTitleRow;
+    private int mintgramStatsRow;
+    private int panicLockRow;
     private int refreshBadgesRow;
     private int checkUpdatesRow;
     private int badgesDividerRow;
@@ -142,6 +145,9 @@ public class MintgramSettingsActivity extends BaseFragment {
         customDividerRow = rowCount++;
 
         badgesHeaderRow = rowCount++;
+        customAppTitleRow = rowCount++;
+        mintgramStatsRow = rowCount++;
+        panicLockRow = rowCount++;
         refreshBadgesRow = rowCount++;
         checkUpdatesRow = rowCount++;
         badgesDividerRow = rowCount++;
@@ -250,6 +256,38 @@ public class MintgramSettingsActivity extends BaseFragment {
             } else if (position == showIdRow) {
                 MintgramConfig.setBool("showIdInProfile", !MintgramConfig.showIdInProfile);
                 ((TextCheckCell) view).setChecked(MintgramConfig.showIdInProfile);
+            } else if (position == customAppTitleRow) {
+                android.widget.EditText edit = new android.widget.EditText(context);
+                edit.setText(MintgramConfig.getAppTitle());
+                edit.setHint("Mintgram");
+                edit.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                int pad = AndroidUtilities.dp(20);
+                android.widget.LinearLayout wrap = new android.widget.LinearLayout(context);
+                wrap.setPadding(pad, AndroidUtilities.dp(8), pad, 0);
+                wrap.addView(edit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                new AlertDialog.Builder(context)
+                        .setTitle("Заголовок в списке чатов")
+                        .setView(wrap)
+                        .setPositiveButton("Сохранить", (d, w) -> {
+                            MintgramConfig.setString("customAppTitle", edit.getText().toString().trim());
+                            listAdapter.notifyItemChanged(customAppTitleRow);
+                        })
+                        .setNegativeButton("Отмена", null)
+                        .show();
+            } else if (position == mintgramStatsRow) {
+                String statsMsg = "Отправлено сообщений: " + MintgramConfig.sentMessagesCount
+                        + "\nЗашифровано (.encrypt): " + MintgramConfig.encryptedMessagesCount
+                        + "\nУстановлено плагинов: " + MintgramPlugins.getPlugins().size()
+                        + "\nПаков иконок (.icons): " + org.telegram.messenger.MintgramIconPacks.getPacks().size();
+                new AlertDialog.Builder(context)
+                        .setTitle("Статистика Mintgram")
+                        .setMessage(statsMsg)
+                        .setPositiveButton("OK", null)
+                        .show();
+            } else if (position == panicLockRow) {
+                if (getParentActivity() != null) {
+                    getParentActivity().finishAffinity();
+                }
             } else if (position == refreshBadgesRow) {
                 MintgramBadges.fetchAsync(() -> {
                     listAdapter.notifyItemChanged(refreshBadgesRow);
@@ -587,7 +625,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 return 0;
             } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow || position == richPresenceDividerRow || position == atmosphereDividerRow) {
                 return 3;
-            } else if (position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
+            } else if (position == customAppTitleRow || position == mintgramStatsRow || position == panicLockRow || position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
                 return 2;
             }
             return 1;
@@ -657,7 +695,13 @@ public class MintgramSettingsActivity extends BaseFragment {
                 }
             } else if (type == 2) {
                 TextCell cell = (TextCell) holder.itemView;
-                if (position == refreshBadgesRow) {
+                if (position == customAppTitleRow) {
+                    cell.setTextAndValueAndIcon("Заголовок списка чатов", MintgramConfig.getAppTitle(), R.drawable.msg_edit, true);
+                } else if (position == mintgramStatsRow) {
+                    cell.setTextAndValueAndIcon("Статистика Mintgram", MintgramConfig.sentMessagesCount + " соо", R.drawable.msg_stats, true);
+                } else if (position == panicLockRow) {
+                    cell.setTextAndIcon("Экстренно закрыть клиент", R.drawable.msg_block, true);
+                } else if (position == refreshBadgesRow) {
                     cell.setTextAndValueAndIcon("Обновить бейджи из JSON", String.valueOf(MintgramBadges.getBadgeCount()), R.drawable.msg_info, true);
                 } else if (position == checkUpdatesRow) {
                     cell.setTextAndValueAndIcon("Проверить обновления (GitHub)", org.telegram.messenger.MintgramUpdater.CURRENT_TAG, R.drawable.msg_download, false);
