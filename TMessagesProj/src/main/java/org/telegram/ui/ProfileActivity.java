@@ -5596,54 +5596,65 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         final float[] pullStartY = new float[]{-1f};
         final float[] pullDistance = new float[]{0f};
         final boolean[] pullRefreshing = new boolean[]{false};
-        listView.setOnTouchListener((v, ev) -> {
-            int action = ev.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                pullStartY[0] = ev.getY();
-                pullDistance[0] = 0f;
-            } else if (action == MotionEvent.ACTION_MOVE && !pullRefreshing[0]) {
-                if (!listView.canScrollVertically(-1)) {
-                    if (pullStartY[0] < 0) pullStartY[0] = ev.getY();
-                    float delta = ev.getY() - pullStartY[0];
-                    if (delta > dp(6)) {
-                        float pull = Math.min(dp(72), (delta - dp(6)) * 0.55f);
-                        pullDistance[0] = pull;
-                        float p = Math.min(1f, pull / dp(48));
-                        m3BadgeRefreshDrawable.updateColors();
-                        m3BadgeRefreshDrawable.setPullProgress(p);
-                        badgeRefreshIndicator.setVisibility(View.VISIBLE);
-                        badgeRefreshIndicator.bringToFront();
-                        badgeRefreshIndicator.setTranslationY(pull - dp(16));
-                        badgeRefreshIndicator.setScaleX(p);
-                        badgeRefreshIndicator.setScaleY(p);
-                        badgeRefreshIndicator.setAlpha(p);
-                        badgeRefreshIndicator.invalidate();
-                    }
-                } else {
+        listView.addOnItemTouchListener(new RecyclerView.OnItemTouchListener() {
+            @Override
+            public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent ev) {
+                int action = ev.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
                     pullStartY[0] = ev.getY();
+                    pullDistance[0] = 0f;
+                } else if (action == MotionEvent.ACTION_MOVE && !pullRefreshing[0]) {
+                    View first = layoutManager != null ? layoutManager.findViewByPosition(0) : null;
+                    boolean atTop = !listView.canScrollVertically(-1) || (first != null && first.getTop() >= getHeaderExtraHeight() - dp(4));
+                    if (atTop) {
+                        if (pullStartY[0] < 0) pullStartY[0] = ev.getY();
+                        float delta = ev.getY() - pullStartY[0];
+                        if (delta > dp(6)) {
+                            float pull = Math.min(dp(80), (delta - dp(6)) * 0.55f);
+                            pullDistance[0] = pull;
+                            float p = Math.min(1f, pull / dp(44));
+                            m3BadgeRefreshDrawable.updateColors();
+                            m3BadgeRefreshDrawable.setPullProgress(p);
+                            badgeRefreshIndicator.setVisibility(View.VISIBLE);
+                            badgeRefreshIndicator.bringToFront();
+                            badgeRefreshIndicator.setTranslationY(pull);
+                            badgeRefreshIndicator.setScaleX(p);
+                            badgeRefreshIndicator.setScaleY(p);
+                            badgeRefreshIndicator.setAlpha(p);
+                            badgeRefreshIndicator.invalidate();
+                        }
+                    } else {
+                        pullStartY[0] = ev.getY();
+                    }
+                } else if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) && !pullRefreshing[0]) {
+                    pullStartY[0] = -1f;
+                    if (pullDistance[0] >= dp(40)) {
+                        pullRefreshing[0] = true;
+                        AndroidUtilities.vibrateClick(badgeRefreshIndicator);
+                        m3BadgeRefreshDrawable.setPullProgress(1f);
+                        badgeRefreshIndicator.animate().translationY(dp(44)).scaleX(1f).scaleY(1f).alpha(1f).setDuration(180).start();
+                        org.telegram.messenger.MintgramBadges.fetchAsync(() -> {
+                            refreshBadges.run();
+                            AndroidUtilities.runOnUIThread(() -> {
+                                pullRefreshing[0] = false;
+                                badgeRefreshIndicator.animate().scaleX(0f).scaleY(0f).alpha(0f).setDuration(200)
+                                        .withEndAction(() -> badgeRefreshIndicator.setVisibility(View.GONE)).start();
+                            }, 550);
+                        });
+                    } else if (badgeRefreshIndicator.getVisibility() == View.VISIBLE) {
+                        badgeRefreshIndicator.animate().translationY(0).scaleX(0f).scaleY(0f).alpha(0f).setDuration(160)
+                                .withEndAction(() -> badgeRefreshIndicator.setVisibility(View.GONE)).start();
+                    }
+                    pullDistance[0] = 0f;
                 }
-            } else if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) && !pullRefreshing[0]) {
-                pullStartY[0] = -1f;
-                if (pullDistance[0] >= dp(42)) {
-                    pullRefreshing[0] = true;
-                    AndroidUtilities.vibrateClick(badgeRefreshIndicator);
-                    m3BadgeRefreshDrawable.setPullProgress(1f);
-                    badgeRefreshIndicator.animate().translationY(dp(36)).scaleX(1f).scaleY(1f).alpha(1f).setDuration(180).start();
-                    org.telegram.messenger.MintgramBadges.fetchAsync(() -> {
-                        refreshBadges.run();
-                        AndroidUtilities.runOnUIThread(() -> {
-                            pullRefreshing[0] = false;
-                            badgeRefreshIndicator.animate().scaleX(0f).scaleY(0f).alpha(0f).setDuration(200)
-                                    .withEndAction(() -> badgeRefreshIndicator.setVisibility(View.GONE)).start();
-                        }, 550);
-                    });
-                } else if (badgeRefreshIndicator.getVisibility() == View.VISIBLE) {
-                    badgeRefreshIndicator.animate().translationY(-dp(16)).scaleX(0f).scaleY(0f).alpha(0f).setDuration(160)
-                            .withEndAction(() -> badgeRefreshIndicator.setVisibility(View.GONE)).start();
-                }
-                pullDistance[0] = 0f;
+                return false;
             }
-            return false;
+
+            @Override
+            public void onTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {}
+
+            @Override
+            public void onRequestDisallowInterceptTouchEvent(boolean disallowIntercept) {}
         });
         triggerBadgeRefresh = null;
         refreshBadges.run();

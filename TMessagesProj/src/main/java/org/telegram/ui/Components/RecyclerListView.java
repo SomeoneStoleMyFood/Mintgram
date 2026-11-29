@@ -1171,6 +1171,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                             } catch (Exception ignore) {}
                             view.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED);
                             if (onItemClickListener != null) {
+                                AndroidUtilities.vibrateClick(view);
                                 onItemClickListener.onItemClick(view, position);
                             } else if (onItemClickListenerExtended != null) {
                                 onItemClickListenerExtended.onItemClick(view, position, x - view.getX(), y - view.getY());
@@ -1191,7 +1192,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                                         view.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED);
                                         if (position != -1) {
                                             if (onItemClickListener != null) {
-                                                onItemClickListener.onItemClick(view, position);
+                                                AndroidUtilities.vibrateClick(view);
+                                onItemClickListener.onItemClick(view, position);
                                             } else if (onItemClickListenerExtended != null) {
                                                 onItemClickListenerExtended.onItemClick(view, position, x - view.getX(), y - view.getY());
                                             }

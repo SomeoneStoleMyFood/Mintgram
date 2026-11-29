@@ -6575,18 +6575,15 @@ public class AndroidUtilities {
     public static void vibrateClick(View view) {
         try {
             Context ctx = view != null ? view.getContext() : ApplicationLoader.applicationContext;
-            if (view != null) {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            }
-            if (ctx != null) {
+            if (Build.VERSION.SDK_INT >= 29 && ctx != null) {
                 Vibrator v = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
                 if (v != null && v.hasVibrator()) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        v.vibrate(android.os.VibrationEffect.createOneShot(12, 90));
-                    } else {
-                        v.vibrate(12);
-                    }
+                    v.vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_TICK));
+                    return;
                 }
+            }
+            if (view != null) {
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
             }
         } catch (Exception ignore) {}
     }
