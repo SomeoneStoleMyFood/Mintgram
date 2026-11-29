@@ -45,19 +45,44 @@ import java.util.concurrent.atomic.AtomicLong;
 
 public class MintgramUpdater {
 
-    public static final String CURRENT_TAG = "v14.3.0";
+    public static final String CURRENT_TAG = "v14.4.0";
     private static final String RELEASES_API = "https://api.github.com/repos/SomeoneStoleMyFood/Mintgram/releases/latest";
     private static final String PREFS = "mintgram_updater";
+    private static final long CHECK_INTERVAL_MS = 10 * 60 * 1000L;
     private static boolean checkedThisSession = false;
+    private static boolean periodicScheduled = false;
+    private static volatile boolean isDownloading = false;
+    private static volatile boolean dialogShowing = false;
+    private static String dismissedTagThisSession = "";
 
     public static void checkOnStartup(Activity activity) {
-        if (checkedThisSession || activity == null) {
+        if (activity == null) {
+            return;
+        }
+        if (!periodicScheduled) {
+            periodicScheduled = true;
+            java.lang.ref.WeakReference<Activity> ref = new java.lang.ref.WeakReference<>(activity);
+            Runnable periodic = new Runnable() {
+                @Override
+                public void run() {
+                    Activity a = ref.get();
+                    if (a != null && !a.isFinishing()) {
+                        checkForUpdates(a, null, true);
+                        AndroidUtilities.runOnUIThread(this, CHECK_INTERVAL_MS);
+                    } else {
+                        periodicScheduled = false;
+                    }
+                }
+            };
+            AndroidUtilities.runOnUIThread(periodic, CHECK_INTERVAL_MS);
+        }
+        if (checkedThisSession) {
             return;
         }
         checkedThisSession = true;
         SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long last = prefs.getLong("last_check", 0);
-        if (System.currentTimeMillis() - last < 6 * 60 * 60 * 1000L) {
+        if (System.currentTimeMillis() - last < CHECK_INTERVAL_MS) {
             return;
         }
         checkForUpdates(activity, null, true);
@@ -126,6 +151,9 @@ public class MintgramUpdater {
                 String finalApkUrl = apkUrl;
                 long finalApkSize = apkSize;
                 String displayVersion = remoteVersion.startsWith("v") ? remoteVersion : "v" + remoteVersion;
+                if (silent && (isDownloading || dialogShowing || displayVersion.equals(dismissedTagThisSession))) {
+                    return;
+                }
                 AndroidUtilities.runOnUIThread(() -> showUpdateDialog(activity, resourcesProvider, displayVersion, body, finalApkUrl, finalApkSize));
             } catch (Throwable e) {
                 FileLog.e(e);
@@ -200,9 +228,10 @@ public class MintgramUpdater {
     }
 
     private static void showUpdateDialog(Activity activity, Theme.ResourcesProvider resourcesProvider, String tagName, String body, String apkUrl, long apkSize) {
-        if (activity.isFinishing()) {
+        if (activity.isFinishing() || dialogShowing) {
             return;
         }
+        dialogShowing = true;
         StringBuilder rawMsg = new StringBuilder();
         if (!TextUtils.isEmpty(body)) {
             rawMsg.append(body.trim()).append("\n\n");
@@ -213,9 +242,22 @@ public class MintgramUpdater {
         AlertDialog.Builder builder = new AlertDialog.Builder(activity, resourcesProvider);
         builder.setTitle("Доступно обновление " + tagName);
         builder.setMessage(formatChangelog(rawMsg.toString()));
-        builder.setPositiveButton("Обновить", (d, w) -> downloadAndInstall(activity, resourcesProvider, tagName, apkUrl, apkSize));
-        builder.setNegativeButton("Позже", null);
-        builder.show();
+        builder.setPositiveButton("Обновить", (d, w) -> {
+            dialogShowing = false;
+            downloadAndInstall(activity, resourcesProvider, tagName, apkUrl, apkSize, false);
+        });
+        builder.setNeutralButton("В фоне", (d, w) -> {
+            dialogShowing = false;
+            dismissedTagThisSession = tagName;
+            downloadAndInstall(activity, resourcesProvider, tagName, apkUrl, apkSize, true);
+        });
+        builder.setNegativeButton("Позже", (d, w) -> {
+            dialogShowing = false;
+            dismissedTagThisSession = tagName;
+        });
+        AlertDialog dlg = builder.create();
+        dlg.setOnDismissListener(d -> dialogShowing = false);
+        dlg.show();
     }
 
     private static class WavyProgressBarView extends View {
@@ -313,7 +355,12 @@ public class MintgramUpdater {
         return url;
     }
 
-    private static void downloadAndInstall(Activity activity, Theme.ResourcesProvider resourcesProvider, String tagName, String apkUrl, long expectedSize) {
+    private static void downloadAndInstall(Activity activity, Theme.ResourcesProvider resourcesProvider, String tagName, String apkUrl, long expectedSize, boolean startInBackground) {
+        if (isDownloading) {
+            Toast.makeText(activity, "Обновление уже загружается...", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        isDownloading = true;
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), AndroidUtilities.dp(16));
@@ -330,11 +377,16 @@ public class MintgramUpdater {
         AlertDialog progressDialog = new AlertDialog.Builder(activity, resourcesProvider)
                 .setTitle("Загрузка " + tagName)
                 .setView(box)
+                .setNegativeButton("В фоне", (d, w) -> Toast.makeText(activity, "Загрузка " + tagName + " продолжается в фоне", Toast.LENGTH_SHORT).show())
                 .create();
-        progressDialog.setCanCancel(false);
-        progressDialog.show();
-        if (progressDialog.getWindow() != null) {
-            progressDialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        progressDialog.setCanCancel(true);
+        if (startInBackground) {
+            Toast.makeText(activity, "Загрузка " + tagName + " в фоне...", Toast.LENGTH_SHORT).show();
+        } else {
+            progressDialog.show();
+            if (progressDialog.getWindow() != null) {
+                progressDialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            }
         }
 
         Utilities.globalQueue.postRunnable(() -> {
@@ -440,7 +492,10 @@ public class MintgramUpdater {
                     if (respCode != 200) {
                         conn.disconnect();
                         AndroidUtilities.runOnUIThread(() -> {
-                            progressDialog.dismiss();
+                            isDownloading = false;
+                            if (progressDialog.isShowing()) {
+                                progressDialog.dismiss();
+                            }
                             Toast.makeText(activity, "Ошибка загрузки (" + respCode + ")", Toast.LENGTH_SHORT).show();
                         });
                         return;
@@ -478,7 +533,10 @@ public class MintgramUpdater {
                 }
 
                 AndroidUtilities.runOnUIThread(() -> {
-                    progressDialog.dismiss();
+                    isDownloading = false;
+                    if (progressDialog.isShowing()) {
+                        progressDialog.dismiss();
+                    }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.getPackageManager().canRequestPackageInstalls()) {
                         Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName()));
                         activity.startActivity(permIntent);
@@ -501,7 +559,10 @@ public class MintgramUpdater {
             } catch (Throwable e) {
                 FileLog.e(e);
                 AndroidUtilities.runOnUIThread(() -> {
-                    progressDialog.dismiss();
+                    isDownloading = false;
+                    if (progressDialog.isShowing()) {
+                        progressDialog.dismiss();
+                    }
                     Toast.makeText(activity, "Ошибка загрузки обновления", Toast.LENGTH_SHORT).show();
                 });
             }
