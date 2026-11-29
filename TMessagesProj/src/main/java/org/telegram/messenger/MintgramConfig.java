@@ -35,6 +35,9 @@ public class MintgramConfig {
     public static boolean disableArchiveSwipe;
     public static boolean keepScreenOnInChat;
     public static boolean pluginsSystemEnabled = true;
+    public static boolean hideCameraFab;
+    public static boolean hidePremiumPromo;
+    public static boolean autoCheckUpdates10m = true;
 
     public static boolean richPresenceEnabled;
     public static boolean richPresenceMusic;
@@ -102,6 +105,9 @@ public class MintgramConfig {
             disableArchiveSwipe = p.getBoolean("disableArchiveSwipe", false);
             keepScreenOnInChat = p.getBoolean("keepScreenOnInChat", false);
             pluginsSystemEnabled = p.getBoolean("pluginsSystemEnabled", true);
+            hideCameraFab = p.getBoolean("hideCameraFab", false);
+            hidePremiumPromo = p.getBoolean("hidePremiumPromo", false);
+            autoCheckUpdates10m = p.getBoolean("autoCheckUpdates10m", true);
 
             richPresenceEnabled = p.getBoolean("richPresenceEnabled", true);
             richPresenceMusic = p.getBoolean("richPresenceMusic", true);
@@ -155,6 +161,9 @@ public class MintgramConfig {
             case "disableArchiveSwipe": disableArchiveSwipe = val; break;
             case "keepScreenOnInChat": keepScreenOnInChat = val; break;
             case "pluginsSystemEnabled": pluginsSystemEnabled = val; break;
+            case "hideCameraFab": hideCameraFab = val; break;
+            case "hidePremiumPromo": hidePremiumPromo = val; break;
+            case "autoCheckUpdates10m": autoCheckUpdates10m = val; break;
             case "richPresenceEnabled": richPresenceEnabled = val; break;
             case "richPresenceMusic": richPresenceMusic = val; break;
             case "richPresenceSyncBio": richPresenceSyncBio = val; break;

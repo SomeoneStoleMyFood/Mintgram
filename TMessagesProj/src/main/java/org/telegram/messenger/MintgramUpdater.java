@@ -45,7 +45,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 public class MintgramUpdater {
 
-    public static final String CURRENT_TAG = "v14.4.0";
+    public static final String CURRENT_TAG = "v14.5.0";
     private static final String RELEASES_API = "https://api.github.com/repos/SomeoneStoleMyFood/Mintgram/releases/latest";
     private static final String PREFS = "mintgram_updater";
     private static final long CHECK_INTERVAL_MS = 10 * 60 * 1000L;
@@ -67,7 +67,10 @@ public class MintgramUpdater {
                 public void run() {
                     Activity a = ref.get();
                     if (a != null && !a.isFinishing()) {
-                        checkForUpdates(a, null, true);
+                        MintgramConfig.ensureLoaded();
+                        if (MintgramConfig.autoCheckUpdates10m) {
+                            checkForUpdates(a, null, true);
+                        }
                         AndroidUtilities.runOnUIThread(this, CHECK_INTERVAL_MS);
                     } else {
                         periodicScheduled = false;
