@@ -8103,16 +8103,15 @@ public class ChatActivity extends BaseFragment implements
             chatActivityEnterView.setChatInfo(chatInfo);
         }
         chatActivityEnterView.setId(id_chat_compose_panel);
-        if (chatActivityEnterView.getEditField() != null && contentView != null) {
-            final android.widget.ScrollView cmdPopup = new android.widget.ScrollView(context);
-            cmdPopup.setVisibility(View.GONE);
-            cmdPopup.setElevation(dp(6));
-            cmdPopup.setBackground(Theme.createRoundRectDrawable(dp(16), getThemedColor(Theme.key_dialogBackground)));
+        final android.widget.ScrollView mintgramCmdPopup = (chatActivityEnterView.getEditField() != null && contentView != null) ? new android.widget.ScrollView(context) : null;
+        if (mintgramCmdPopup != null) {
+            mintgramCmdPopup.setVisibility(View.GONE);
+            mintgramCmdPopup.setElevation(dp(8));
+            mintgramCmdPopup.setBackground(Theme.createRoundRectDrawable(dp(16), getThemedColor(Theme.key_dialogBackground)));
             final android.widget.LinearLayout cmdList = new android.widget.LinearLayout(context);
             cmdList.setOrientation(android.widget.LinearLayout.VERTICAL);
             cmdList.setPadding(dp(8), dp(6), dp(8), dp(6));
-            cmdPopup.addView(cmdList, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-            contentView.addView(cmdPopup, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT, 12, 0, 12, 64));
+            mintgramCmdPopup.addView(cmdList, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
             final String[][] builtinCmds = {
                     {".encrypt", "AES-256-GCM: .encrypt <ключ>=1000+ <текст>"},
@@ -8170,21 +8169,25 @@ public class ChatActivity extends BaseFragment implements
                                     if (chatActivityEnterView.getEditField() != null) {
                                         chatActivityEnterView.getEditField().setSelection(insert.length());
                                     }
-                                    cmdPopup.setVisibility(View.GONE);
+                                    mintgramCmdPopup.setVisibility(View.GONE);
                                 });
                                 cmdList.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
                                 shown++;
                             }
                         }
                         if (shown > 0) {
-                            cmdPopup.getLayoutParams().height = shown > 4 ? dp(220) : LayoutHelper.WRAP_CONTENT;
-                            cmdPopup.setVisibility(View.VISIBLE);
-                            cmdPopup.bringToFront();
+                            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mintgramCmdPopup.getLayoutParams();
+                            lp.height = shown > 4 ? dp(220) : LayoutHelper.WRAP_CONTENT;
+                            int enterH = chatActivityEnterView.getMeasuredHeight() > 0 ? chatActivityEnterView.getMeasuredHeight() : dp(56);
+                            lp.bottomMargin = enterH + dp(16);
+                            mintgramCmdPopup.setLayoutParams(lp);
+                            mintgramCmdPopup.setVisibility(View.VISIBLE);
+                            mintgramCmdPopup.bringToFront();
                         } else {
-                            cmdPopup.setVisibility(View.GONE);
+                            mintgramCmdPopup.setVisibility(View.GONE);
                         }
                     } else {
-                        cmdPopup.setVisibility(View.GONE);
+                        mintgramCmdPopup.setVisibility(View.GONE);
                     }
                 }
             });
@@ -8222,6 +8225,9 @@ public class ChatActivity extends BaseFragment implements
 
         contentView.addView(roundVideoRecordBackground, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         contentView.addView(chatInputViewsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        if (mintgramCmdPopup != null) {
+            chatInputViewsContainer.addView(mintgramCmdPopup, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT, 12, 0, 12, 72));
+        }
 
         if (chatMode != MODE_EDIT_BUSINESS_LINK) {
             chatActivityEnterView.checkChannelRights();
