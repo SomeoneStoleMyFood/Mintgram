@@ -107,7 +107,12 @@ public class MintgramBadges {
         }
     }
 
+    private static final List<Runnable> pendingCallbacks = Collections.synchronizedList(new ArrayList<>());
+
     public static void fetchAsync(Runnable onDone) {
+        if (onDone != null) {
+            pendingCallbacks.add(onDone);
+        }
         if (loading) {
             return;
         }
@@ -133,8 +138,13 @@ public class MintgramBadges {
                             .edit().putString("json", json).apply();
                     AndroidUtilities.runOnUIThread(() -> {
                         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.dialogsNeedReload, true);
-                        if (onDone != null) {
-                            onDone.run();
+                        List<Runnable> cbs;
+                        synchronized (pendingCallbacks) {
+                            cbs = new ArrayList<>(pendingCallbacks);
+                            pendingCallbacks.clear();
+                        }
+                        for (Runnable r : cbs) {
+                            r.run();
                         }
                     });
                 }

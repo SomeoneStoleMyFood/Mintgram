@@ -179,7 +179,7 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             }
             invalidate();
 
-            int rad = dp(18);
+            int rad = dp(28);
             int pressedColor = Theme.getColor(Theme.key_listSelector, resourcesProvider);
             if (recolorBackground) {
                 if (pressedColor != themedBackgroundPressedColor) {
@@ -187,7 +187,7 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
                     Theme.setSelectorDrawableColor(themedBackground, pressedColor, true);
                 }
             } else {
-                setBackground(themedBackground = Theme.createInsetRoundRectDrawable(themedBackgroundPressedColor = pressedColor, rad, dp(6)));
+                setBackground(themedBackground = Theme.createInsetRoundRectDrawable(themedBackgroundPressedColor = pressedColor, rad, dp(2)));
             }
         } else {
             final int iconColor = Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider);
@@ -210,23 +210,23 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             } else {
                 themedBackgroundColor = color;
                 themedBackgroundPressedColor = pressedColor;
-                setBackground(themedBackground = Theme.createSimpleSelectorRoundRectDrawable(dp(16), color, pressedColor));
+                setBackground(themedBackground = Theme.createSimpleSelectorCircleDrawable(dp(56), color, pressedColor));
             }
         }
     }
 
-    public static final int SIZE = 48;
+    public static final int SIZE = 56;
 
     public static FrameLayout.LayoutParams createSubButtonLayoutParams() {
-        return LayoutHelper.createFrame(48, 48,
+        return LayoutHelper.createFrame(56, 56,
                 (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.BOTTOM,
-                20, 0, 20, 14);
+                16, 0, 16, 10);
     }
 
     public static FrameLayout.LayoutParams createDefaultLayoutParams() {
-        return LayoutHelper.createFrame(48, 48,
+        return LayoutHelper.createFrame(56, 56,
                 (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.BOTTOM,
-                20, 0, 20, 14);
+                16, 0, 16, 10);
     }
 
 

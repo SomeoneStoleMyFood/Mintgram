@@ -5533,16 +5533,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         nameTextView.setEllipsizeByGradient(true);
         avatarContainer2.addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 109, -6, 0, 0));
         final FrameLayout mintgramBadgesContainer = new FrameLayout(context);
-        avatarContainer2.addView(mintgramBadgesContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.TOP, 0, 2, 16, 0));
+        avatarContainer2.addView(mintgramBadgesContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 28, Gravity.LEFT | Gravity.TOP, 109, 28, 16, 0));
         Runnable refreshBadges = () -> {
             mintgramBadgesContainer.removeAllViews();
             TLRPC.User badgeUser = userId != 0 ? getMessagesController().getUser(userId) : getUserConfig().getCurrentUser();
-            if (badgeUser == null && userId == getUserConfig().getClientUserId()) {
+            if (badgeUser == null && (userId == 0 || userId == getUserConfig().getClientUserId())) {
                 badgeUser = getUserConfig().getCurrentUser();
             }
             LinearLayout badgesRow = org.telegram.messenger.MintgramBadges.createProfileBadgesRow(context, badgeUser, getResourceProvider());
             if (badgesRow != null) {
                 mintgramBadgesContainer.addView(badgesRow);
+                mintgramBadgesContainer.setVisibility(View.VISIBLE);
+                mintgramBadgesContainer.bringToFront();
             }
         };
         refreshBadges.run();
