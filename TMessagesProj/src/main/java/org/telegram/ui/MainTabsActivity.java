@@ -894,9 +894,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     public GlassTabView[] tabs;
 
     public void selectTab(int position, boolean animated) {
+        if (currentTabPos != position) {
+            fabHiddenByScroll = false;
+        }
         currentTabPos = position;
         if (animated && tabsView != null) {
-            tabsView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+            AndroidUtilities.vibrateClick(tabsView);
         }
         for (int a = 0; a < tabs.length; a++) {
             GlassTabView tab = tabs[a];

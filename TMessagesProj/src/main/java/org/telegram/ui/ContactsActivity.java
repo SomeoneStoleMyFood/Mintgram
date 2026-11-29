@@ -1399,7 +1399,11 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
     private void checkUi_floatingButtonVisible() {
         if (floatingButton != null && listViewAdapter != null) {
-            floatingButton.setButtonVisible(floatingButtonVisibleByScroll && !searching && !listViewAdapter.isEmpty(), true);
+            boolean vis = floatingButtonVisibleByScroll && !searching && !listViewAdapter.isEmpty();
+            floatingButton.setButtonVisible(vis, true);
+            if (MainTabsActivity.instance != null) {
+                MainTabsActivity.instance.setFabHidden(!vis);
+            }
         }
     }
 

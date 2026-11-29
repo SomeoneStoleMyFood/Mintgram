@@ -240,7 +240,7 @@ public class Switch extends View implements Theme.Colorable {
 
     private void animateToCheckedState(boolean newCheckedState) {
         if (attachedToWindow) {
-            performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            AndroidUtilities.vibrateClick(this);
         }
         checkAnimator = ObjectAnimator.ofFloat(this, "progress", newCheckedState ? 1 : 0);
         checkAnimator.setDuration(240);

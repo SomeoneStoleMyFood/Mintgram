@@ -6572,6 +6572,25 @@ public class AndroidUtilities {
         } catch (Exception ignore) {}
     }
 
+    public static void vibrateClick(View view) {
+        try {
+            Context ctx = view != null ? view.getContext() : ApplicationLoader.applicationContext;
+            if (view != null) {
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+            }
+            if (ctx != null) {
+                Vibrator v = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+                if (v != null && v.hasVibrator()) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        v.vibrate(android.os.VibrationEffect.createOneShot(12, 90));
+                    } else {
+                        v.vibrate(12);
+                    }
+                }
+            }
+        } catch (Exception ignore) {}
+    }
+
     public static void applySpring(Animator anim, double stiffness, double damping) {
         applySpring(anim, stiffness, damping, 1, 0);
     }

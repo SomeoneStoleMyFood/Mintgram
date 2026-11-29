@@ -402,6 +402,11 @@ public class FilterTabsView extends FrameLayout {
             }
 
 
+            rect.set(dp(4), (getMeasuredHeight() - dp(32)) / 2f, getMeasuredWidth() - dp(4), (getMeasuredHeight() + dp(32)) / 2f);
+            int chipBg = ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_chats_name, resourcesProvider), 18);
+            counterPaint.setColor(chipBg);
+            canvas.drawRoundRect(rect, dp(16), dp(16), counterPaint);
+
             float titleOffsetX = 0;
             if (animateTextChange) {
                 titleOffsetX = titleXOffset * (animateTextChangeOut ? changeProgress : 1f - changeProgress);

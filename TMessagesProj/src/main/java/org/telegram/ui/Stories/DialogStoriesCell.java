@@ -336,7 +336,16 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         telegramLogoView = new ImageView(context);
         telegramLogoView.setContentDescription(getString(R.string.AppName));
         telegramLogoView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        telegramLogoView.setImageResource(R.drawable.telegram_logo_2);
+        android.graphics.Paint lp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        lp.setColor(0xFFFFFFFF);
+        lp.setTextSize(dp(20));
+        lp.setTypeface(AndroidUtilities.bold());
+        int lw = (int) Math.ceil(lp.measureText("Mintgram")) + dp(4);
+        int lh = dp(26);
+        android.graphics.Bitmap lbmp = android.graphics.Bitmap.createBitmap(lw, lh, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas lc = new android.graphics.Canvas(lbmp);
+        lc.drawText("Mintgram", 0, dp(20), lp);
+        telegramLogoView.setImageDrawable(new android.graphics.drawable.BitmapDrawable(context.getResources(), lbmp));
         telegramLogoView.setColorFilter(getTextLogoColor(), PorterDuff.Mode.MULTIPLY);
         telegramLogoView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         telegramLogoView.setFocusableInTouchMode(true);

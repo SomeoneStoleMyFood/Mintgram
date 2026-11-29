@@ -738,14 +738,11 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     private boolean isLiquidGlassEffectEnabled() {
-        return liquidGlassEffectAllowed && getGlassSettings().isLiquidGlassEnabled && Build.VERSION.SDK_INT >= 33;
+        return false;
     }
 
     private GlassSource pickSource() {
-        if (!getGlassSettings().isBlurEnabled) {
-            return staticSource;
-        }
-        return isLiquidGlassEffectEnabled() ? glassSource : frostedSource;
+        return staticSource;
     }
 
     @Override

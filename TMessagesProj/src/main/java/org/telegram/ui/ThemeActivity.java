@@ -764,7 +764,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             changeUserColor = rowCount++;
             newThemeInfoRow = rowCount++;
             themeHeaderRow = rowCount++;
-
+            themeListRow = rowCount++;
             themeListRow2 = rowCount++;
             themeInfoRow = rowCount++;
 

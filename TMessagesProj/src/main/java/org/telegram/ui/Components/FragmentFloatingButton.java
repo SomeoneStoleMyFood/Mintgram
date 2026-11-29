@@ -217,7 +217,10 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
 
     @Override
     public boolean performClick() {
-        performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+        AndroidUtilities.vibrateClick(this);
+        animate().scaleX(0.92f).scaleY(0.92f).setDuration(80).withEndAction(() ->
+                animate().scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(new android.view.animation.OvershootInterpolator(1.6f)).start()
+        ).start();
         return super.performClick();
     }
 
