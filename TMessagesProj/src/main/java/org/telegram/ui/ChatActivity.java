@@ -8161,6 +8161,92 @@ public class ChatActivity extends BaseFragment implements
             chatActivityEnterView.setChatInfo(chatInfo);
         }
         chatActivityEnterView.setId(id_chat_compose_panel);
+        if (chatActivityEnterView.getEditField() != null && contentView != null) {
+            final android.widget.ScrollView cmdPopup = new android.widget.ScrollView(context);
+            cmdPopup.setVisibility(View.GONE);
+            cmdPopup.setElevation(dp(6));
+            cmdPopup.setBackground(Theme.createRoundRectDrawable(dp(16), getThemedColor(Theme.key_dialogBackground)));
+            final android.widget.LinearLayout cmdList = new android.widget.LinearLayout(context);
+            cmdList.setOrientation(android.widget.LinearLayout.VERTICAL);
+            cmdList.setPadding(dp(8), dp(6), dp(8), dp(6));
+            cmdPopup.addView(cmdList, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            contentView.addView(cmdPopup, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT, 12, 0, 12, 64));
+
+            final String[][] builtinCmds = {
+                    {".encrypt", "AES-256-GCM: .encrypt <ключ>=1000+ <текст>"},
+                    {".decrypt", "Расшифровать: .decrypt <ключ> [текст / ответ]"},
+                    {".stealth", "Скрытый текст: .stealth <видимый> | <скрытый>"},
+                    {".smallcaps", "Малые прописные: .smallcaps <текст>"},
+                    {".wide", "Разрядка: .wide <текст>"},
+                    {".clap", "Хлопки: .clap <текст>"},
+                    {".flip", "Перевернуть: .flip <текст>"},
+                    {".spoiler", "Спойлеры: .spoiler <текст>"},
+                    {".morse", "Азбука Морзе: .morse <текст>"},
+                    {".reverse", "Наоборот: .reverse <текст>"},
+                    {".mock", "Лесенка: .mock <текст>"},
+                    {".owo", "OwO режим: .owo <текст>"},
+                    {".shrug", "¯\\_(ツ)_/¯"},
+                    {".lenny", "( ͡° ͜ʖ ͡°)"},
+                    {".tableflip", "(╯°□°）╯︵ ┻━┻"},
+                    {".mint", "Список всех команд Mintgram"}
+            };
+
+            chatActivityEnterView.getEditField().addTextChangedListener(new android.text.TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                @Override
+                public void afterTextChanged(android.text.Editable s) {
+                    String txt = s == null ? "" : s.toString();
+                    if (txt.startsWith(".") && !txt.contains(" ") && !txt.contains("\n")) {
+                        String q = txt.toLowerCase();
+                        cmdList.removeAllViews();
+                        java.util.List<String[]> all = new java.util.ArrayList<>(java.util.Arrays.asList(builtinCmds));
+                        all.addAll(org.telegram.messenger.MintgramPlugins.getPluginCommands());
+                        int shown = 0;
+                        for (String[] pair : all) {
+                            if (pair[0].toLowerCase().startsWith(q)) {
+                                android.widget.LinearLayout row = new android.widget.LinearLayout(context);
+                                row.setOrientation(android.widget.LinearLayout.VERTICAL);
+                                row.setPadding(dp(12), dp(8), dp(12), dp(8));
+                                row.setBackground(Theme.getSelectorDrawable(false));
+                                TextView t1 = new TextView(context);
+                                t1.setText(pair[0]);
+                                t1.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+                                t1.setTypeface(AndroidUtilities.bold());
+                                t1.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+                                TextView t2 = new TextView(context);
+                                t2.setText(pair[1]);
+                                t2.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
+                                t2.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+                                row.addView(t1);
+                                row.addView(t2);
+                                row.setOnClickListener(v -> {
+                                    String insert = pair[0] + " ";
+                                    chatActivityEnterView.setFieldText(insert);
+                                    if (chatActivityEnterView.getEditField() != null) {
+                                        chatActivityEnterView.getEditField().setSelection(insert.length());
+                                    }
+                                    cmdPopup.setVisibility(View.GONE);
+                                });
+                                cmdList.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                                shown++;
+                            }
+                        }
+                        if (shown > 0) {
+                            cmdPopup.getLayoutParams().height = shown > 4 ? dp(220) : LayoutHelper.WRAP_CONTENT;
+                            cmdPopup.setVisibility(View.VISIBLE);
+                            cmdPopup.bringToFront();
+                        } else {
+                            cmdPopup.setVisibility(View.GONE);
+                        }
+                    } else {
+                        cmdPopup.setVisibility(View.GONE);
+                    }
+                }
+            });
+        }
         chatActivityEnterView.setBotsCount(botsCount, hasBotsCommands, hasQuickReplies, false);
         chatActivityEnterView.updateBotWebView(false);
         chatActivityEnterView.setMinimumHeight(AndroidUtilities.dp(51));

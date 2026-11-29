@@ -221,7 +221,7 @@ public class MintgramUpdater {
             long now = System.currentTimeMillis();
             if (lastTime != 0L) {
                 float dt = Math.min(0.05f, (now - lastTime) / 1000f);
-                phase += dt * 2.1f;
+                phase += dt * 4.5f;
             }
             lastTime = now;
 

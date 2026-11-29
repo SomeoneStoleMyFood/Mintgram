@@ -374,6 +374,27 @@ public class MintgramPlugins {
         return text;
     }
 
+    public static List<String[]> getPluginCommands() {
+        List<String[]> result = new ArrayList<>();
+        for (PluginInfo info : getPlugins()) {
+            if (!info.enabled) continue;
+            File f = new File(getPluginsDir(), info.fileName);
+            try (FileInputStream fis = new FileInputStream(f)) {
+                byte[] buf = new byte[(int) Math.min(f.length(), 32768)];
+                int n = fis.read(buf);
+                if (n > 0) {
+                    String content = new String(buf, 0, n, "UTF-8");
+                    Matcher cmd = Pattern.compile("command\\(\\s*[\"']([^\"']+)[\"']\\s*,\\s*[\"']([^\"']*)[\"']\\s*\\)").matcher(content);
+                    while (cmd.find()) {
+                        result.add(new String[]{cmd.group(1), info.name + ": " + cmd.group(2)});
+                    }
+                }
+            } catch (Throwable ignore) {
+            }
+        }
+        return result;
+    }
+
     public static boolean isPluginFile(String fileName, File f) {
         if (fileName != null && fileName.toLowerCase().endsWith(".plugin")) {
             return true;
