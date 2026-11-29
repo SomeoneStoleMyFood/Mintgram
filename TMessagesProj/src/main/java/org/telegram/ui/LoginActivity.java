@@ -1791,15 +1791,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     private boolean isRequestingFirebaseSms;
     private void fillNextCodeParams(Bundle params, TLRPC.auth_SentCode res, boolean animate) {
         if (res instanceof TLRPC.TL_auth_sentCodePaymentRequired) {
-            final TLRPC.TL_auth_sentCodePaymentRequired auth = (TLRPC.TL_auth_sentCodePaymentRequired) res;
-            params.putString("product", auth.store_product);
-            params.putString("phoneHash", auth.phone_code_hash);
-            params.putString("support_email_address", auth.support_email_address);
-            params.putString("support_email_subject", auth.support_email_subject);
-            params.putString("currency", auth.currency);
-            params.putInt("premium_days", auth.premium_days);
-            params.putLong("amount", auth.amount);
-            setPage(VIEW_PAY, true, params, true);
+            needShowAlert(getString(R.string.SMSFeeTitle), getString(R.string.CustomClientPurchaseUnavailable));
             return;
         }
         if (res.type instanceof TLRPC.TL_auth_sentCodeTypeFirebaseSms && !res.type.verifiedFirebase && !isRequestingFirebaseSms) {
@@ -4410,15 +4402,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         }
                         fillNextCodeParams(nextCodeParams, nextCodeAuth);
                     } else if (response instanceof TLRPC.TL_auth_sentCodePaymentRequired) {
-                        final TLRPC.TL_auth_sentCodePaymentRequired auth = (TLRPC.TL_auth_sentCodePaymentRequired) response;
-                        params.putString("product", auth.store_product);
-                        params.putString("phoneHash", auth.phone_code_hash);
-                        params.putString("support_email_address", auth.support_email_address);
-                        params.putString("support_email_subject", auth.support_email_subject);
-                        params.putString("currency", auth.currency);
-                        params.putInt("premium_days", auth.premium_days);
-                        params.putLong("amount", auth.amount);
-                        setPage(VIEW_PAY, true, params, true);
+                        needShowAlert(getString(R.string.SMSFeeTitle), getString(R.string.CustomClientPurchaseUnavailable));
                     }
                 } else {
                     if (error.text != null) {
@@ -10361,73 +10345,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     button.setLoading(false);
                     button.setText(formatString(R.string.SMSFeePurchaseTitle, BillingController.getInstance().formatCurrency(amount, currency)), false);
                     button.setSubText(premium_days == 7 ? getString(R.string.SMSFeePurchaseText) : formatPluralStringComma("SMSFeePurchaseTextDays", premium_days), false);
-                    button.setOnClickListener(v -> {
-                        if (button.isLoading())
-                            return;
-                        button.setLoading(true);
-
-                        final TLRPC.TL_inputStorePaymentAuthCode purpose = new TLRPC.TL_inputStorePaymentAuthCode();
-                        purpose.currency = currency;
-                        purpose.amount = amount;
-                        purpose.phone_code_hash = TextUtils.isEmpty(phoneHash) ? "" : phoneHash;
-                        purpose.phone_number = phone;
-                        purpose.premium_days = premium_days;
-
-                        final TLRPC.TL_inputInvoicePremiumAuthCode invoice = new TLRPC.TL_inputInvoicePremiumAuthCode();
-                        invoice.purpose = purpose;
-
-                        final TLRPC.TL_payments_getPaymentForm req = new TLRPC.TL_payments_getPaymentForm();
-                        req.invoice = invoice;
-                        final JSONObject themeParams = BotWebViewSheet.makeThemeParams(null);
-                        if (themeParams != null) {
-                            req.theme_params = new TLRPC.TL_dataJSON();
-                            req.theme_params.data = themeParams.toString();
-                            req.flags |= 1;
-                        }
-                        getConnectionsManager().sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
-                            button.setLoading(false);
-                            if (res instanceof TLRPC.PaymentForm) {
-                                final TLRPC.PaymentForm form = (TLRPC.PaymentForm) res;
-                                getMessagesController().putUsers(form.users, false);
-                                final PaymentFormActivity fragment = new PaymentFormActivity(form, invoice, true, LoginActivity.this);
-                                fragment.setCustomResultReceiver(result -> {
-                                    AndroidUtilities.runOnUIThread(() -> {
-                                        startPoll(purpose.phone_number, purpose.phone_code_hash, form.form_id);
-                                    });
-                                });
-                                fragment.setCustomAnyResultReceiver(result -> {
-                                    AndroidUtilities.runOnUIThread(() -> {
-                                        startPoll(purpose.phone_number, purpose.phone_code_hash, form.form_id);
-                                    });
-                                });
-                                fragment.setCustomErrorReceiver(err2 -> {
-                                    if (err2 != null && "PHONE_CODE_EXPIRED".equalsIgnoreCase(err2.text)) {
-                                        AndroidUtilities.runOnUIThread(() -> {
-                                            onBackPressed(true);
-                                            setPage(VIEW_PHONE_INPUT, true, null, true);
-                                            needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString(R.string.CodeExpired));
-                                        });
-                                        return true;
-                                    }
-                                    return false;
-                                });
-                                presentFragment(fragment);
-                            } else if (err != null) {
-                                if ("PHONE_CODE_EXPIRED".equalsIgnoreCase(err.text)) {
-                                    AndroidUtilities.runOnUIThread(() -> {
-                                        onBackPressed(true);
-                                        setPage(VIEW_PHONE_INPUT, true, null, true);
-                                        needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString(R.string.CodeExpired));
-                                    });
-                                    return;
-                                }
-                                lastError = err.text;
-                                BulletinFactory.of(slideViewsContainer, null).createSimpleBulletin(R.raw.error, formatString(R.string.UnknownErrorCode, err.text));
-                            } else {
-                                BulletinFactory.of(slideViewsContainer, null).createSimpleBulletin(R.raw.error, getString(R.string.UnknownError));
-                            }
-                        }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagInvokeAfter | ConnectionsManager.RequestFlagWithoutLogin);
-                    });
+                    button.setOnClickListener(v -> needShowAlert(getString(R.string.SMSFeeTitle), getString(R.string.CustomClientPurchaseUnavailable)));
                 } else {
                     button.setVisibility(View.VISIBLE);
                     button.setLoading(false);

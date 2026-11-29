@@ -641,6 +641,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int settingsSectionRow;
     private int settingsSectionRow2;
     private int notificationRow;
+    private int richPresenceRow;
     private int mintgramSettingsRow;
     private int languageRow;
     private int privacyRow;
@@ -4519,7 +4520,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 ChatUsersActivity fragment = new ChatUsersActivity(args);
                 fragment.setInfo(chatInfo);
                 presentFragment(fragment);
-            } else if (position == mintgramSettingsRow) {
+            } else if (position == mintgramSettingsRow || position == richPresenceRow) {
                 presentFragment(new MintgramSettingsActivity());
             } else if (position == notificationRow) {
                 presentFragment(new NotificationsSettingsActivity());
@@ -10961,6 +10962,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         settingsSectionRow = -1;
         settingsSectionRow2 = -1;
         notificationRow = -1;
+        richPresenceRow = -1;
         mintgramSettingsRow = -1;
         languageRow = -1;
         premiumRow = -1;
@@ -11135,6 +11137,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
                 settingsSectionRow2 = rowCount++;
                 chatRow = rowCount++;
+                if (org.telegram.messenger.MintgramConfig.richPresenceEnabled) {
+                    richPresenceRow = rowCount++;
+                }
                 mintgramSettingsRow = rowCount++;
                 privacyRow = rowCount++;
                 notificationRow = rowCount++;
@@ -14143,6 +14148,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     } else if (position == languageRow) {
                         textCell.setTextAndValueAndIcon(LocaleController.getString(R.string.Language), LocaleController.getCurrentLanguageName(), false, R.drawable.msg2_language, false);
                         textCell.setImageLeft(23);
+                    } else if (position == richPresenceRow) {
+                        textCell.setTextAndValueAndIcon(org.telegram.messenger.MintgramRichPresence.getDisplayTitle(), org.telegram.messenger.MintgramRichPresence.isMusicPlaying() ? "Музыка" : "Rich Presence", false, R.drawable.msg_info, true);
                     } else if (position == mintgramSettingsRow) {
                         textCell.setTextAndIcon("Mintgram Settings", R.drawable.msg_settings_old, true);
                     } else if (position == notificationRow) {
@@ -14590,7 +14597,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             if (notificationRow != -1) {
                 int position = holder.getAdapterPosition();
-                return position == mintgramSettingsRow || position == notificationRow || position == numberRow || position == privacyRow ||
+                return position == richPresenceRow || position == mintgramSettingsRow || position == notificationRow || position == numberRow || position == privacyRow ||
                         position == languageRow || position == setUsernameRow || position == bioRow ||
                         position == versionRow || position == dataRow || position == chatRow ||
                         position == questionRow || position == devicesRow || position == filtersRow || position == stickersRow ||

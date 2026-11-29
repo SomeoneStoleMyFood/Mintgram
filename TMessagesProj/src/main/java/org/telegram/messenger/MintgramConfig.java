@@ -30,6 +30,11 @@ public class MintgramConfig {
     public static boolean doubleTapReply;
     public static boolean showIdInProfile;
 
+    public static boolean richPresenceEnabled;
+    public static boolean richPresenceMusic;
+    public static boolean richPresenceSyncBio;
+    public static String richPresenceCustomText = "";
+
     private static final Set<Long> deletedMessageIds = ConcurrentHashMap.newKeySet();
     private static boolean loaded = false;
 
@@ -57,6 +62,11 @@ public class MintgramConfig {
             disableNextChannel = p.getBoolean("disableNextChannel", false);
             doubleTapReply = p.getBoolean("doubleTapReply", false);
             showIdInProfile = p.getBoolean("showIdInProfile", true);
+
+            richPresenceEnabled = p.getBoolean("richPresenceEnabled", true);
+            richPresenceMusic = p.getBoolean("richPresenceMusic", true);
+            richPresenceSyncBio = p.getBoolean("richPresenceSyncBio", false);
+            richPresenceCustomText = p.getString("richPresenceCustomText", "");
 
             Set<String> savedDeleted = p.getStringSet("deletedMessageIds", Collections.emptySet());
             for (String s : savedDeleted) {
@@ -93,6 +103,17 @@ public class MintgramConfig {
             case "disableNextChannel": disableNextChannel = val; break;
             case "doubleTapReply": doubleTapReply = val; break;
             case "showIdInProfile": showIdInProfile = val; break;
+            case "richPresenceEnabled": richPresenceEnabled = val; break;
+            case "richPresenceMusic": richPresenceMusic = val; break;
+            case "richPresenceSyncBio": richPresenceSyncBio = val; break;
+        }
+    }
+
+    public static void setString(String key, String val) {
+        String safe = val == null ? "" : val;
+        edit().putString(key, safe).apply();
+        if ("richPresenceCustomText".equals(key)) {
+            richPresenceCustomText = safe;
         }
     }
 

@@ -107,7 +107,6 @@ public class MintgramUpdater {
                         if (a != null && a.optString("name", "").toLowerCase().endsWith(".apk")) {
                             apkUrl = a.optString("browser_download_url", "");
                             apkSize = a.optLong("size", 0);
-                            break;
                         }
                     }
                 }

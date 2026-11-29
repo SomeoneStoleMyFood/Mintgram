@@ -72,6 +72,13 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int checkUpdatesRow;
     private int badgesDividerRow;
 
+    private int richPresenceHeaderRow;
+    private int richPresenceEnabledRow;
+    private int richPresenceMusicRow;
+    private int richPresenceSyncBioRow;
+    private int richPresenceCustomRow;
+    private int richPresenceDividerRow;
+
     private int pluginsHeaderRow;
     private int importPluginRow;
     private int pluginsStartRow;
@@ -119,6 +126,13 @@ public class MintgramSettingsActivity extends BaseFragment {
         refreshBadgesRow = rowCount++;
         checkUpdatesRow = rowCount++;
         badgesDividerRow = rowCount++;
+
+        richPresenceHeaderRow = rowCount++;
+        richPresenceEnabledRow = rowCount++;
+        richPresenceMusicRow = rowCount++;
+        richPresenceSyncBioRow = rowCount++;
+        richPresenceCustomRow = rowCount++;
+        richPresenceDividerRow = rowCount++;
 
         pluginsHeaderRow = rowCount++;
         importPluginRow = rowCount++;
@@ -206,6 +220,34 @@ public class MintgramSettingsActivity extends BaseFragment {
                 });
             } else if (position == checkUpdatesRow) {
                 org.telegram.messenger.MintgramUpdater.checkForUpdates(getParentActivity(), getResourceProvider(), false);
+            } else if (position == richPresenceEnabledRow) {
+                MintgramConfig.setBool("richPresenceEnabled", !MintgramConfig.richPresenceEnabled);
+                ((TextCheckCell) view).setChecked(MintgramConfig.richPresenceEnabled);
+            } else if (position == richPresenceMusicRow) {
+                MintgramConfig.setBool("richPresenceMusic", !MintgramConfig.richPresenceMusic);
+                ((TextCheckCell) view).setChecked(MintgramConfig.richPresenceMusic);
+            } else if (position == richPresenceSyncBioRow) {
+                MintgramConfig.setBool("richPresenceSyncBio", !MintgramConfig.richPresenceSyncBio);
+                ((TextCheckCell) view).setChecked(MintgramConfig.richPresenceSyncBio);
+                org.telegram.messenger.MintgramRichPresence.syncBioIfNeeded(currentAccount);
+            } else if (position == richPresenceCustomRow) {
+                android.widget.EditText edit = new android.widget.EditText(context);
+                edit.setText(MintgramConfig.richPresenceCustomText);
+                edit.setHint("Например: В Mintgram");
+                edit.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                int pad = AndroidUtilities.dp(20);
+                android.widget.LinearLayout wrap = new android.widget.LinearLayout(context);
+                wrap.setPadding(pad, AndroidUtilities.dp(8), pad, 0);
+                wrap.addView(edit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                new AlertDialog.Builder(context)
+                        .setTitle("Кастомный статус Rich Presence")
+                        .setView(wrap)
+                        .setPositiveButton("Сохранить", (d, w) -> {
+                            MintgramConfig.setString("richPresenceCustomText", edit.getText().toString().trim());
+                            listAdapter.notifyItemChanged(richPresenceCustomRow);
+                        })
+                        .setNegativeButton("Отмена", null)
+                        .show();
             } else if (position == importPluginRow) {
                 Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                 intent.setType("*/*");
@@ -295,11 +337,11 @@ public class MintgramSettingsActivity extends BaseFragment {
 
         @Override
         public int getItemViewType(int position) {
-            if (position == ghostHeaderRow || position == messagesHeaderRow || position == customHeaderRow || position == badgesHeaderRow || position == pluginsHeaderRow) {
+            if (position == ghostHeaderRow || position == messagesHeaderRow || position == customHeaderRow || position == badgesHeaderRow || position == richPresenceHeaderRow || position == pluginsHeaderRow) {
                 return 0;
-            } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow) {
+            } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow || position == richPresenceDividerRow) {
                 return 3;
-            } else if (position == refreshBadgesRow || position == checkUpdatesRow || position == importPluginRow) {
+            } else if (position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == importPluginRow) {
                 return 2;
             }
             return 1;
@@ -333,6 +375,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == messagesHeaderRow) cell.setText("Сообщения");
                 else if (position == customHeaderRow) cell.setText("Кастомизация");
                 else if (position == badgesHeaderRow) cell.setText("Бейджи Mintgram");
+                else if (position == richPresenceHeaderRow) cell.setText("Rich Presence");
                 else if (position == pluginsHeaderRow) cell.setText("Плагины (exteraGram .plugin)");
             } else if (type == 1) {
                 TextCheckCell cell = (TextCheckCell) holder.itemView;
@@ -352,6 +395,9 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == disableNextChannelRow) cell.setTextAndCheck("Откл. свайп к след. каналу", MintgramConfig.disableNextChannel, true);
                 else if (position == doubleTapReplyRow) cell.setTextAndCheck("Двойной тап — ответить", MintgramConfig.doubleTapReply, true);
                 else if (position == showIdRow) cell.setTextAndCheck("Показывать ID в профиле", MintgramConfig.showIdInProfile, false);
+                else if (position == richPresenceEnabledRow) cell.setTextAndCheck("Показывать Rich Presence в профиле", MintgramConfig.richPresenceEnabled, true);
+                else if (position == richPresenceMusicRow) cell.setTextAndCheck("Отслеживать музыку", MintgramConfig.richPresenceMusic, true);
+                else if (position == richPresenceSyncBioRow) cell.setTextAndCheck("Транслировать трек в «О себе» (Bio)", MintgramConfig.richPresenceSyncBio, true);
                 else if (position >= pluginsStartRow && position < pluginsEndRow) {
                     MintgramPlugins.PluginInfo info = plugins.get(position - pluginsStartRow);
                     String sub = info.description == null ? "" : info.description;
@@ -366,6 +412,9 @@ public class MintgramSettingsActivity extends BaseFragment {
                     cell.setTextAndValueAndIcon("Обновить бейджи из JSON", String.valueOf(MintgramBadges.getBadgeCount()), R.drawable.msg_info, true);
                 } else if (position == checkUpdatesRow) {
                     cell.setTextAndValueAndIcon("Проверить обновления (GitHub)", org.telegram.messenger.MintgramUpdater.CURRENT_TAG, R.drawable.msg_download, false);
+                } else if (position == richPresenceCustomRow) {
+                    String val = android.text.TextUtils.isEmpty(MintgramConfig.richPresenceCustomText) ? "Не задан" : MintgramConfig.richPresenceCustomText;
+                    cell.setTextAndValueAndIcon("Кастомный статус", val, R.drawable.msg_edit, false);
                 } else if (position == importPluginRow) {
                     cell.setTextAndIcon("Импортировать .plugin", R.drawable.msg_add, !plugins.isEmpty());
                 }
