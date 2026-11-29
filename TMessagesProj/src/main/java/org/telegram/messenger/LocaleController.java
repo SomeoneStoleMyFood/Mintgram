@@ -1481,13 +1481,12 @@ public class LocaleController {
         if (value == null || stringRes == R.string.CustomClientPurchaseUnavailable) {
             return value;
         }
-        if (!value.contains("Telegram") && !value.contains("Телеграм") && !value.contains("телеграм") && !value.contains("TELEGRAM")) {
+        String lower = value.toLowerCase(Locale.US);
+        if (!lower.contains("telegram") && !value.toLowerCase().contains("телеграм")) {
             return value;
         }
-        String out = value.replaceAll("(?<![a-zA-Z0-9_./@])Telegram(?![a-zA-Z0-9_.]*(?:\\.org|\\.me|\\.dog|\\.com|/))", "Mintgram");
-        out = out.replace("Телеграм", "Mintgram");
-        out = out.replace("телеграм", "Mintgram");
-        out = out.replaceAll("(?<![a-zA-Z0-9_./@])TELEGRAM(?![a-zA-Z0-9_./])", "MINTGRAM");
+        String out = value.replaceAll("(?i)(?<![a-zA-Z0-9_./@])telegram(?![a-zA-Z0-9_.]*(?:\\.org|\\.me|\\.dog|\\.com|/))", "Mintgram");
+        out = out.replaceAll("(?iu)телеграм", "Mintgram");
         return out;
     }
 
@@ -4790,7 +4789,7 @@ public class LocaleController {
     }
     private String getLocalizedString(String key) {
         checkLocalizationInternal();
-        return localizationInternal.getByResName(key);
+        return replaceTelegramBrand(localizationInternal.getByResName(key), 0);
     }
 
     @Nullable
