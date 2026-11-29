@@ -10,7 +10,7 @@
 [![Last Commit](https://img.shields.io/github/last-commit/SomeoneStoleMyFood/Mintgram?style=for-the-badge&color=6CDAB7)](https://github.com/SomeoneStoleMyFood/Mintgram/commits/main)
 [![License](https://img.shields.io/github/license/SomeoneStoleMyFood/Mintgram?style=for-the-badge&color=00513C)](LICENSE)
 
-![Platform](https://img.shields.io/badge/Android-7.0%2B%20(API%2023%2B)-3DDC84?style=flat-square&logo=android&logoColor=white)
+![Platform](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%2B)-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![Design](https://img.shields.io/badge/Design-Material%203%20Expressive-6750A4?style=flat-square&logo=materialdesign&logoColor=white)
 ![Package](https://img.shields.io/badge/Package-com.somek.mintgram-006C51?style=flat-square)
 
