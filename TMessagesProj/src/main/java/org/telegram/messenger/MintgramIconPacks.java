@@ -239,30 +239,134 @@ public class MintgramIconPacks {
             return;
         }
         String targetName = !TextUtils.isEmpty(fileName) ? new File(fileName).getName() : f.getName();
+        List<Bitmap> previews = new ArrayList<>();
+        int totalIcons = 0;
+        String packTitle = targetName;
+        String packAuthor = "";
+        try (ZipInputStream zis = new ZipInputStream(new FileInputStream(f))) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                if (entry.isDirectory()) continue;
+                String ename = entry.getName().toLowerCase();
+                if (ename.endsWith("pack.json") || ename.endsWith("manifest.json") || ename.endsWith("info.json")) {
+                    ByteArrayOutputStream jb = new ByteArrayOutputStream();
+                    byte[] buf = new byte[4096];
+                    int n;
+                    while ((n = zis.read(buf)) != -1) jb.write(buf, 0, n);
+                    try {
+                        JSONObject jo = new JSONObject(jb.toString("UTF-8"));
+                        String jName = jo.optString("name", "");
+                        if (!TextUtils.isEmpty(jName)) packTitle = jName;
+                        packAuthor = jo.optString("author", "");
+                    } catch (Throwable ignore) {}
+                } else if (ename.endsWith(".png") || ename.endsWith(".webp")) {
+                    totalIcons++;
+                    if (previews.size() < 12) {
+                        ByteArrayOutputStream ib = new ByteArrayOutputStream();
+                        byte[] buf = new byte[4096];
+                        int n;
+                        while ((n = zis.read(buf)) != -1) ib.write(buf, 0, n);
+                        byte[] bytes = ib.toByteArray();
+                        Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                        if (bmp != null) previews.add(bmp);
+                    }
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        final int finalTotal = totalIcons;
+        final String finalTitle = packTitle;
+        final String finalAuthor = packAuthor;
         AndroidUtilities.runOnUIThread(() -> {
-            new AlertDialog.Builder(activity, resourcesProvider)
-                    .setTitle("Установить пакет иконок?")
-                    .setMessage("Пакет: " + targetName + "\nВсе иконки интерфейса будут заменены на иконки из этого пакета.")
-                    .setPositiveButton("Установить", (d, w) -> {
-                        try (FileInputStream fis = new FileInputStream(f);
-                             ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
-                            byte[] buf = new byte[8192];
-                            int n;
-                            while ((n = fis.read(buf)) != -1) {
-                                bos.write(buf, 0, n);
-                            }
-                            if (importIconPack(targetName, bos.toByteArray())) {
-                                Toast.makeText(activity, "Пакет иконок установлен! Перезапустите клиент для полного применения.", Toast.LENGTH_LONG).show();
-                            } else {
-                                Toast.makeText(activity, "Не удалось прочитать .icons пакет", Toast.LENGTH_SHORT).show();
-                            }
-                        } catch (Throwable e) {
-                            FileLog.e(e);
-                            Toast.makeText(activity, "Ошибка чтения .icons", Toast.LENGTH_SHORT).show();
+            org.telegram.ui.ActionBar.BottomSheet.Builder builder = new org.telegram.ui.ActionBar.BottomSheet.Builder(activity, false, resourcesProvider);
+            android.widget.LinearLayout root = new android.widget.LinearLayout(activity);
+            root.setOrientation(android.widget.LinearLayout.VERTICAL);
+            root.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(16), AndroidUtilities.dp(20), AndroidUtilities.dp(16));
+
+            android.widget.TextView titleTv = new android.widget.TextView(activity);
+            titleTv.setText(finalTitle);
+            titleTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+            titleTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 19);
+            titleTv.setTypeface(AndroidUtilities.bold());
+            root.addView(titleTv, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT));
+
+            android.widget.TextView subTv = new android.widget.TextView(activity);
+            String sub = finalTotal > 0 ? ("Иконок: " + finalTotal) : "Пакет иконок (.icons)";
+            if (!TextUtils.isEmpty(finalAuthor)) sub += " • Автор: " + finalAuthor;
+            subTv.setText(sub);
+            subTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+            subTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
+            root.addView(subTv, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT, 0, 4, 0, 14));
+
+            if (!previews.isEmpty()) {
+                android.widget.LinearLayout grid = new android.widget.LinearLayout(activity);
+                grid.setOrientation(android.widget.LinearLayout.VERTICAL);
+                android.graphics.drawable.GradientDrawable boxBg = new android.graphics.drawable.GradientDrawable();
+                boxBg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider), 0.05f));
+                boxBg.setCornerRadius(AndroidUtilities.dp(14));
+                grid.setBackground(boxBg);
+                grid.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(10), AndroidUtilities.dp(10), AndroidUtilities.dp(10));
+
+                int cols = 6;
+                int rows = (previews.size() + cols - 1) / cols;
+                for (int r = 0; r < rows; r++) {
+                    android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
+                    row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                    row.setGravity(android.view.Gravity.CENTER);
+                    for (int c = 0; c < cols; c++) {
+                        int idx = r * cols + c;
+                        android.widget.ImageView iv = new android.widget.ImageView(activity);
+                        iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                        if (idx < previews.size()) {
+                            iv.setImageBitmap(previews.get(idx));
+                            iv.setColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider), android.graphics.PorterDuff.Mode.SRC_IN);
                         }
-                    })
-                    .setNegativeButton("Отмена", null)
-                    .show();
+                        row.addView(iv, org.telegram.ui.Components.LayoutHelper.createLinear(34, 34, 6, 6, 6, 6));
+                    }
+                    grid.addView(row, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT));
+                }
+                root.addView(grid, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT, 0, 0, 0, 16));
+            }
+
+            org.telegram.ui.ActionBar.BottomSheet sheet = builder.setCustomView(root).create();
+
+            android.widget.TextView installBtn = new android.widget.TextView(activity);
+            installBtn.setText("Установить пакет иконок");
+            installBtn.setGravity(android.view.Gravity.CENTER);
+            installBtn.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider));
+            installBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15);
+            installBtn.setTypeface(AndroidUtilities.bold());
+            installBtn.setBackground(Theme.AdaptiveRipple.filledRect(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), 12));
+            installBtn.setOnClickListener(v -> {
+                sheet.dismiss();
+                try (FileInputStream fis = new FileInputStream(f);
+                     ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = fis.read(buf)) != -1) {
+                        bos.write(buf, 0, n);
+                    }
+                    if (importIconPack(targetName, bos.toByteArray())) {
+                        Toast.makeText(activity, "Пакет иконок установлен! Перезапустите клиент для полного применения.", Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(activity, "Не удалось прочитать .icons пакет", Toast.LENGTH_SHORT).show();
+                    }
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                    Toast.makeText(activity, "Ошибка чтения .icons", Toast.LENGTH_SHORT).show();
+                }
+            });
+            root.addView(installBtn, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, 48, 0, 0, 0, 8));
+
+            android.widget.TextView cancelBtn = new android.widget.TextView(activity);
+            cancelBtn.setText("Отмена");
+            cancelBtn.setGravity(android.view.Gravity.CENTER);
+            cancelBtn.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+            cancelBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+            cancelBtn.setOnClickListener(v -> sheet.dismiss());
+            root.addView(cancelBtn, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, 40));
+
+            sheet.show();
         });
     }
 

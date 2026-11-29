@@ -643,18 +643,80 @@ public class MintgramPlugins {
             info.name = baseName;
         }
         info.fileName = targetName;
-        StringBuilder msg = new StringBuilder();
-        msg.append(info.name).append(" v").append(info.version);
-        msg.append("\nАвтор: ").append(info.author);
-        if (!TextUtils.isEmpty(info.description)) {
-            msg.append("\n\n").append(info.description);
+        String codePreview = "";
+        try (FileInputStream fis = new FileInputStream(f)) {
+            byte[] buf = new byte[(int) Math.min(f.length(), 4096)];
+            int n = fis.read(buf);
+            if (n > 0) {
+                String raw = new String(buf, 0, n, "UTF-8");
+                String[] lines = raw.split("\n");
+                StringBuilder pb = new StringBuilder();
+                int lim = Math.min(lines.length, 28);
+                for (int i = 0; i < lim; i++) {
+                    pb.append(lines[i]).append("\n");
+                }
+                if (lines.length > 28) pb.append("...");
+                codePreview = pb.toString().trim();
+            }
+        } catch (Throwable ignore) {
         }
         String finalTargetName = targetName;
+        String finalPreview = codePreview;
         AndroidUtilities.runOnUIThread(() -> {
-            AlertDialog.Builder builder = new AlertDialog.Builder(activity, resourcesProvider);
-            builder.setTitle("Установить плагин?");
-            builder.setMessage(msg.toString());
-            builder.setPositiveButton("Установить", (d, w) -> {
+            BottomSheet.Builder builder = new BottomSheet.Builder(activity, false, resourcesProvider);
+            LinearLayout root = new LinearLayout(activity);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(16), AndroidUtilities.dp(20), AndroidUtilities.dp(16));
+
+            android.widget.TextView titleTv = new android.widget.TextView(activity);
+            titleTv.setText(info.name + " v" + info.version);
+            titleTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+            titleTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 19);
+            titleTv.setTypeface(AndroidUtilities.bold());
+            root.addView(titleTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            android.widget.TextView subTv = new android.widget.TextView(activity);
+            subTv.setText("Автор: " + info.author + (info.hasSettings() ? " • Настроек: " + info.settings.size() : ""));
+            subTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+            subTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
+            root.addView(subTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 10));
+
+            if (!TextUtils.isEmpty(info.description)) {
+                android.widget.TextView descTv = new android.widget.TextView(activity);
+                descTv.setText(info.description);
+                descTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+                descTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+                root.addView(descTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+            }
+
+            if (!TextUtils.isEmpty(finalPreview)) {
+                ScrollView codeScroll = new ScrollView(activity);
+                android.graphics.drawable.GradientDrawable codeBg = new android.graphics.drawable.GradientDrawable();
+                codeBg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider), 0.05f));
+                codeBg.setCornerRadius(AndroidUtilities.dp(12));
+                codeScroll.setBackground(codeBg);
+
+                android.widget.TextView codeTv = new android.widget.TextView(activity);
+                codeTv.setText(finalPreview);
+                codeTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+                codeTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 11);
+                codeTv.setTypeface(android.graphics.Typeface.MONOSPACE);
+                codeTv.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+                codeScroll.addView(codeTv, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                root.addView(codeScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 150, 0, 0, 0, 16));
+            }
+
+            BottomSheet sheet = builder.setCustomView(root).create();
+
+            android.widget.TextView installBtn = new android.widget.TextView(activity);
+            installBtn.setText("Установить плагин");
+            installBtn.setGravity(android.view.Gravity.CENTER);
+            installBtn.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider));
+            installBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15);
+            installBtn.setTypeface(AndroidUtilities.bold());
+            installBtn.setBackground(Theme.AdaptiveRipple.filledRect(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), 12));
+            installBtn.setOnClickListener(v -> {
+                sheet.dismiss();
                 try (FileInputStream fis = new FileInputStream(f);
                      ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
                     byte[] buf = new byte[8192];
@@ -673,8 +735,17 @@ public class MintgramPlugins {
                     Toast.makeText(activity, "Ошибка чтения плагина", Toast.LENGTH_SHORT).show();
                 }
             });
-            builder.setNegativeButton("Отмена", null);
-            builder.show();
+            root.addView(installBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 0, 0, 0, 8));
+
+            android.widget.TextView cancelBtn = new android.widget.TextView(activity);
+            cancelBtn.setText("Отмена");
+            cancelBtn.setGravity(android.view.Gravity.CENTER);
+            cancelBtn.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+            cancelBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+            cancelBtn.setOnClickListener(v -> sheet.dismiss());
+            root.addView(cancelBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 40));
+
+            sheet.show();
         });
     }
 }
