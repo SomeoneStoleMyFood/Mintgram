@@ -294,13 +294,6 @@ def getProps(String propName) {
         return "";
     }
 }
-chaquopy {
-    defaultConfig {
-        pip {
-            install("requests")
-        }
-    }
-}
 apply plugin: 'com.google.gms.google-services'
 
 task checkVisibility {
