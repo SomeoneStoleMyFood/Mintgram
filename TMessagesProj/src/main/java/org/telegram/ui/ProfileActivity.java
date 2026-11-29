@@ -399,6 +399,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 //    private ProfileMetaballView metaball;
     private FrameLayout avatarContainer;
     private FrameLayout avatarContainer2;
+    private FrameLayout mintgramBadgesContainer;
     private ProfileActionsView actionsView;
     private MessagesController.SavedMusicList savedMusicList;
     private ProfileMusicView musicView;
@@ -5226,6 +5227,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             @Override
             protected void dispatchDraw(Canvas canvas) {
                 super.dispatchDraw(canvas);
+                if (mintgramBadgesContainer != null && nameTextView != null && mintgramBadgesContainer.getVisibility() == View.VISIBLE) {
+                    float bx = avatarContainer2.getX() + nameTextView.getX() + nameTextView.getTextWidth() * nameTextView.getScaleX() + dp(6);
+                    float by = avatarContainer2.getY() + nameTextView.getY() + (nameTextView.getMeasuredHeight() * nameTextView.getScaleY() - dp(24)) / 2f;
+                    mintgramBadgesContainer.setX(bx);
+                    mintgramBadgesContainer.setY(by);
+                }
                 if (transitionOnlineText != null) {
                     canvas.save();
                     canvas.translate(onlineTextView.getX() + transitionOnlineTextOffsetX, onlineTextView.getY());
@@ -5336,6 +5343,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             @Override
             protected void dispatchDraw(Canvas canvas) {
                 super.dispatchDraw(canvas);
+                if (mintgramBadgesContainer != null && nameTextView != null && mintgramBadgesContainer.getVisibility() == View.VISIBLE) {
+                    float bx = avatarContainer2.getX() + nameTextView.getX() + nameTextView.getTextWidth() * nameTextView.getScaleX() + dp(6);
+                    float by = avatarContainer2.getY() + nameTextView.getY() + (nameTextView.getMeasuredHeight() * nameTextView.getScaleY() - dp(24)) / 2f;
+                    mintgramBadgesContainer.setX(bx);
+                    mintgramBadgesContainer.setY(by);
+                }
                 if (animatedEmojiDrawable != null && animatedEmojiDrawable.getImageReceiver() != null) {
                     animatedEmojiDrawable.getImageReceiver().startAnimation();
                 }
@@ -5534,8 +5547,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         nameTextView.setFocusable(true);
         nameTextView.setEllipsizeByGradient(true);
         avatarContainer2.addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 109, -6, 0, 0));
-        final FrameLayout mintgramBadgesContainer = new FrameLayout(context);
-        avatarContainer2.addView(mintgramBadgesContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 28, Gravity.LEFT | Gravity.TOP, 109, 28, 16, 0));
+        mintgramBadgesContainer = new FrameLayout(context);
+        contentView.addView(mintgramBadgesContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 28, Gravity.LEFT | Gravity.TOP));
+        nameTextView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            float bx = avatarContainer2.getX() + nameTextView.getX() + nameTextView.getTextWidth() * nameTextView.getScaleX() + dp(6);
+            float by = avatarContainer2.getY() + nameTextView.getY() + (nameTextView.getMeasuredHeight() * nameTextView.getScaleY() - dp(24)) / 2f;
+            mintgramBadgesContainer.setX(bx);
+            mintgramBadgesContainer.setY(by);
+        });
+        avatarContainer2.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            float bx = avatarContainer2.getX() + nameTextView.getX() + nameTextView.getTextWidth() * nameTextView.getScaleX() + dp(6);
+            float by = avatarContainer2.getY() + nameTextView.getY() + (nameTextView.getMeasuredHeight() * nameTextView.getScaleY() - dp(24)) / 2f;
+            mintgramBadgesContainer.setX(bx);
+            mintgramBadgesContainer.setY(by);
+        });
         final org.telegram.ui.Components.M3LoadingIndicatorDrawable m3BadgeRefreshDrawable = new org.telegram.ui.Components.M3LoadingIndicatorDrawable();
         final ImageView badgeRefreshIndicator = new ImageView(context) {
             @Override
@@ -5561,6 +5586,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 mintgramBadgesContainer.addView(badgesRow);
                 mintgramBadgesContainer.setVisibility(View.VISIBLE);
                 mintgramBadgesContainer.bringToFront();
+                float bx = avatarContainer2.getX() + nameTextView.getX() + nameTextView.getTextWidth() * nameTextView.getScaleX() + dp(6);
+                float by = avatarContainer2.getY() + nameTextView.getY() + (nameTextView.getMeasuredHeight() * nameTextView.getScaleY() - dp(24)) / 2f;
+                mintgramBadgesContainer.setX(bx);
+                mintgramBadgesContainer.setY(by);
             }
         };
         triggerBadgeRefresh = () -> {
