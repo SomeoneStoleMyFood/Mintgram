@@ -5573,7 +5573,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         };
         badgeRefreshIndicator.setImageDrawable(m3BadgeRefreshDrawable);
         badgeRefreshIndicator.setVisibility(View.GONE);
-        contentView.addView(badgeRefreshIndicator, LayoutHelper.createFrame(48, 48, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 96, 0, 0));
+        contentView.addView(badgeRefreshIndicator, LayoutHelper.createFrame(52, 52, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 56, 0, 0));
 
         Runnable refreshBadges = () -> {
             mintgramBadgesContainer.removeAllViews();
@@ -5593,18 +5593,59 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 mintgramBadgesContainer.setY(by);
             }
         };
-        triggerBadgeRefresh = () -> {
-            if (badgeRefreshIndicator.getVisibility() == View.VISIBLE) {
-                return;
+        final float[] pullStartY = new float[]{-1f};
+        final float[] pullDistance = new float[]{0f};
+        final boolean[] pullRefreshing = new boolean[]{false};
+        listView.setOnTouchListener((v, ev) -> {
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                pullStartY[0] = ev.getY();
+                pullDistance[0] = 0f;
+            } else if (action == MotionEvent.ACTION_MOVE && !pullRefreshing[0]) {
+                if (!listView.canScrollVertically(-1)) {
+                    if (pullStartY[0] < 0) pullStartY[0] = ev.getY();
+                    float delta = ev.getY() - pullStartY[0];
+                    if (delta > dp(6)) {
+                        float pull = Math.min(dp(72), (delta - dp(6)) * 0.55f);
+                        pullDistance[0] = pull;
+                        float p = Math.min(1f, pull / dp(48));
+                        m3BadgeRefreshDrawable.updateColors();
+                        m3BadgeRefreshDrawable.setPullProgress(p);
+                        badgeRefreshIndicator.setVisibility(View.VISIBLE);
+                        badgeRefreshIndicator.bringToFront();
+                        badgeRefreshIndicator.setTranslationY(pull - dp(16));
+                        badgeRefreshIndicator.setScaleX(p);
+                        badgeRefreshIndicator.setScaleY(p);
+                        badgeRefreshIndicator.setAlpha(p);
+                        badgeRefreshIndicator.invalidate();
+                    }
+                } else {
+                    pullStartY[0] = ev.getY();
+                }
+            } else if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) && !pullRefreshing[0]) {
+                pullStartY[0] = -1f;
+                if (pullDistance[0] >= dp(42)) {
+                    pullRefreshing[0] = true;
+                    AndroidUtilities.vibrateClick(badgeRefreshIndicator);
+                    m3BadgeRefreshDrawable.setPullProgress(1f);
+                    badgeRefreshIndicator.animate().translationY(dp(36)).scaleX(1f).scaleY(1f).alpha(1f).setDuration(180).start();
+                    org.telegram.messenger.MintgramBadges.fetchAsync(() -> {
+                        refreshBadges.run();
+                        AndroidUtilities.runOnUIThread(() -> {
+                            pullRefreshing[0] = false;
+                            badgeRefreshIndicator.animate().scaleX(0f).scaleY(0f).alpha(0f).setDuration(200)
+                                    .withEndAction(() -> badgeRefreshIndicator.setVisibility(View.GONE)).start();
+                        }, 550);
+                    });
+                } else if (badgeRefreshIndicator.getVisibility() == View.VISIBLE) {
+                    badgeRefreshIndicator.animate().translationY(-dp(16)).scaleX(0f).scaleY(0f).alpha(0f).setDuration(160)
+                            .withEndAction(() -> badgeRefreshIndicator.setVisibility(View.GONE)).start();
+                }
+                pullDistance[0] = 0f;
             }
-            m3BadgeRefreshDrawable.updateColors();
-            badgeRefreshIndicator.setVisibility(View.VISIBLE);
-            badgeRefreshIndicator.bringToFront();
-            org.telegram.messenger.MintgramBadges.fetchAsync(() -> {
-                refreshBadges.run();
-                AndroidUtilities.runOnUIThread(() -> badgeRefreshIndicator.setVisibility(View.GONE), 400);
-            });
-        };
+            return false;
+        });
+        triggerBadgeRefresh = null;
         refreshBadges.run();
         org.telegram.messenger.MintgramBadges.fetchAsync(refreshBadges);
 

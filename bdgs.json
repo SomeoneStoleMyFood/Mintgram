@@ -12,9 +12,39 @@
     "Image": "https://i.pinimg.com/736x/79/2c/f8/792cf824f3dd2e5e1320b57e5a097529.jpg"
   },
   {
-   "Name": "No texture",
-   "Description": "404",
-   "Owner": "someonestolemyfood",
-   "Image": "https://i.pinimg.com/736x/d2/32/bd/d232bdbf814c426a2fb15e8f17946a19.jpg"
+    "Name": "No texture",
+    "Description": "404",
+    "Owner": "someonestolemyfood",
+    "Image": "https://i.pinimg.com/736x/d2/32/bd/d232bdbf814c426a2fb15e8f17946a19.jpg"
+  },
+  {
+    "Name": "Doggo",
+    "Description": "Хороший мальчик из мемов",
+    "Owner": "someonestolemyfood",
+    "Image": "https://cdn.pfps.gg/pfps/2356-dog-memes.png"
+  },
+  {
+    "Name": "Sus Doge",
+    "Description": "Подозрительно смотрит на твой код",
+    "Owner": "someonestolemyfood",
+    "Image": "https://cdn.pfps.gg/pfps/2496-dog-memes.png"
+  },
+  {
+    "Name": "Brainrot",
+    "Description": "После 10 часов компиляции",
+    "Owner": "someonestolemyfood",
+    "Image": "https://cdn.pfps.gg/pfps/1875-memes-profile-photo.png"
+  },
+  {
+    "Name": "Chill Guy",
+    "Description": "Просто чиллит на Material You",
+    "Owner": "someonestolemyfood",
+    "Image": "https://cdn.pfps.gg/pfps/2594-dog-memes.png"
+  },
+  {
+    "Name": "Meme Lord",
+    "Description": "Коллекционер мемных бейджей",
+    "Owner": "someonestolemyfood",
+    "Image": "https://cdn.pfps.gg/pfps/2066-memes.png"
   }
 ]
