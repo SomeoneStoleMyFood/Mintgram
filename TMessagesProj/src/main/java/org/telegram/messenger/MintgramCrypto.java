@@ -124,18 +124,22 @@ public class MintgramCrypto {
             return visible;
         }
         byte[] data = hidden.getBytes(StandardCharsets.UTF_8);
-        StringBuilder sb = new StringBuilder();
-        sb.append(visible == null ? "" : visible);
-        sb.append(STEALTH_START);
+        StringBuilder payload = new StringBuilder();
+        payload.append(STEALTH_START);
         for (byte b : data) {
             int v = b & 0xFF;
-            sb.append(ZW_ALPHABET[(v >> 6) & 3]);
-            sb.append(ZW_ALPHABET[(v >> 4) & 3]);
-            sb.append(ZW_ALPHABET[(v >> 2) & 3]);
-            sb.append(ZW_ALPHABET[v & 3]);
+            payload.append(ZW_ALPHABET[(v >> 6) & 3]);
+            payload.append(ZW_ALPHABET[(v >> 4) & 3]);
+            payload.append(ZW_ALPHABET[(v >> 2) & 3]);
+            payload.append(ZW_ALPHABET[v & 3]);
         }
-        sb.append(STEALTH_END);
-        return sb.toString();
+        payload.append(STEALTH_END);
+        String vis = visible == null ? "" : visible;
+        if (vis.length() >= 2) {
+            return vis.substring(0, 1) + payload.toString() + vis.substring(1);
+        }
+        String edge = vis.isEmpty() ? "." : vis;
+        return edge + payload.toString() + ".";
     }
 
     public static boolean hasStealthPayload(CharSequence text) {
