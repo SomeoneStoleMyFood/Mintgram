@@ -242,8 +242,7 @@ public class MintgramUpdater {
                 for (int i = 0; i <= steps; i++) {
                     float t = i / (float) steps;
                     float x = pad + (activeEnd - pad) * t;
-                    float edgeFade = Math.min(1f, Math.min(t * 6f, (1f - t) * 6f));
-                    float y = cy + (float) Math.sin(x * freq - phase) * amp * edgeFade;
+                    float y = cy + (float) Math.sin(x * freq - phase) * amp;
                     if (i == 0) {
                         wavePath.moveTo(x, y);
                     } else {
