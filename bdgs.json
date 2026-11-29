@@ -16,41 +16,5 @@
     "Description": "404",
     "Owner": "someonestolemyfood",
     "Image": "https://i.pinimg.com/736x/d2/32/bd/d232bdbf814c426a2fb15e8f17946a19.jpg"
-  },
-  {
-    "Name": "Chill Guy",
-    "Description": "Просто чиллит на Material You",
-    "Owner": "someonestolemyfood",
-    "Image": "https://upload.wikimedia.org/wikipedia/en/c/c7/Chill_guy_original_artwork.jpg"
-  },
-  {
-    "Name": "Шок Кот",
-    "Description": "Увидел размер APK в 77 МБ",
-    "Owner": "someonestolemyfood",
-    "Image": "https://i.imgflip.com/2x0jn0.png"
-  },
-  {
-    "Name": "Испуганный Кот",
-    "Description": "Когда пропали все текстуры",
-    "Owner": "someonestolemyfood",
-    "Image": "https://i.imgflip.com/2/e8gx0.jpg"
-  },
-  {
-    "Name": "Паника Кот",
-    "Description": "Забыл закрыть скобку в Java",
-    "Owner": "someonestolemyfood",
-    "Image": "https://i.imgflip.com/2/b6w1gl.jpg"
-  },
-  {
-    "Name": "Аааа Кот",
-    "Description": "Сборка упала на R8",
-    "Owner": "someonestolemyfood",
-    "Image": "https://i.imgflip.com/2/b6toxa.jpg"
-  },
-  {
-    "Name": "Мяу Шок",
-    "Description": "Кто трогал прод?!",
-    "Owner": "someonestolemyfood",
-    "Image": "https://i.imgflip.com/2/b6s6ru.jpg"
   }
 ]
