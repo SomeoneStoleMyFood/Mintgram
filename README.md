@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="mintgram_header.svg" alt="Mintgram — M3E Shapes &amp; Mint Lighting" width="100%" />
+<img src="mintgram_icon.png" alt="Mintgram" width="110" height="110" />
 
-<br/><br/>
+# 🌿 Mintgram
+
+**Material 3 Expressive & Mint-Powered Telegram Client for Android**
 
 [![GitHub Stars](https://img.shields.io/github/stars/SomeoneStoleMyFood/Mintgram?style=for-the-badge&logo=github&color=006C51)](https://github.com/SomeoneStoleMyFood/Mintgram/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/SomeoneStoleMyFood/Mintgram?style=for-the-badge&logo=github&color=4C635A)](https://github.com/SomeoneStoleMyFood/Mintgram/network/members)
