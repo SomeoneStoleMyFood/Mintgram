@@ -6936,6 +6936,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        if (getParentActivity() != null) {
+            org.telegram.messenger.MintgramConfig.showForumInviteIfNeeded(getParentActivity());
+        }
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
         }

@@ -1,5 +1,5 @@
-from java import jclass
-from android_utils import _PyRunnable
+from java import jclass, dynamic_proxy
+from android_utils import _PyRunnable, log
 
 LaunchActivity = jclass("org.telegram.ui.LaunchActivity")
 UserConfig = jclass("org.telegram.messenger.UserConfig")
@@ -9,6 +9,10 @@ MessagesStorage = jclass("org.telegram.messenger.MessagesStorage")
 ConnectionsManager = jclass("org.telegram.tgnet.ConnectionsManager")
 SendMessagesHelper = jclass("org.telegram.messenger.SendMessagesHelper")
 Utilities = jclass("org.telegram.messenger.Utilities")
+RequestDelegate = jclass("org.telegram.tgnet.RequestDelegate")
+TLRPC = jclass("org.telegram.tgnet.TLRPC")
+ArrayList = jclass("java.util.ArrayList")
+Integer = jclass("java.lang.Integer")
 
 
 def get_last_fragment():
@@ -72,3 +76,61 @@ def send_message(params, text=None):
         helper.sendMessage(p)
     else:
         helper.sendMessage(params)
+
+
+class RequestCallback:
+    def __init__(self, on_complete=None):
+        self.on_complete = on_complete
+
+    def run(self, response, error):
+        if self.on_complete is not None:
+            try:
+                self.on_complete(response, error)
+            except Exception as e:
+                log(f"RequestCallback error: {e}")
+
+
+class _PyRequestDelegate(dynamic_proxy(RequestDelegate)):
+    def __init__(self, callback):
+        super().__init__()
+        self.callback = callback
+
+    def run(self, response, error):
+        if self.callback is None:
+            return
+        try:
+            if callable(self.callback):
+                self.callback(response, error)
+            elif hasattr(self.callback, "run"):
+                self.callback.run(response, error)
+        except Exception as e:
+            log(f"send_request callback error: {e}")
+
+
+def send_request(request, callback=None):
+    cm = get_connections_manager()
+    delegate = _PyRequestDelegate(callback) if callback is not None else _PyRequestDelegate(None)
+    return cm.sendRequest(request, delegate)
+
+
+def edit_message(peer, msg_id, text, entities=None):
+    req = TLRPC.TL_messages_editMessage()
+    req.peer = get_messages_controller().getInputPeer(int(peer))
+    req.id = int(msg_id)
+    req.message = str(text)
+    req.flags |= 2048
+    if entities is not None:
+        req.entities = entities
+        req.flags |= 8
+    return send_request(req)
+
+
+def delete_messages(peer, msg_ids, revoke=True):
+    mc = get_messages_controller()
+    ids_list = ArrayList()
+    if isinstance(msg_ids, (list, tuple, set)):
+        for mid in msg_ids:
+            ids_list.add(Integer(int(mid)))
+    else:
+        ids_list.add(Integer(int(msg_ids)))
+    mc.deleteMessages(ids_list, None, None, int(peer), 0, bool(revoke), 0)

@@ -94,3 +94,18 @@ def find_and_hook_method(class_or_name, method_name, *args):
         from android_utils import log
         log(f"find_and_hook_method error: {e}")
         return None
+
+
+def find_and_hook_constructor(class_or_name, *args):
+    cls = find_class(class_or_name) if isinstance(class_or_name, str) else class_or_name
+    if cls is None or not args:
+        return None
+    py_hook = args[-1]
+    param_types = list(args[:-1])
+    try:
+        ctor = XposedHelpers.findConstructorExact(cls, param_types)
+        return hook_java_method(ctor, py_hook)
+    except Exception as e:
+        from android_utils import log
+        log(f"find_and_hook_constructor error: {e}")
+        return None

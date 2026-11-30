@@ -73,6 +73,9 @@ public class MintgramConfig {
         if (activity == null || forumPromptShownThisSession || ApplicationLoader.applicationContext == null) {
             return;
         }
+        if (!UserConfig.getInstance(UserConfig.selectedAccount).isClientActivated()) {
+            return;
+        }
         SharedPreferences p = ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         if (p.getBoolean("forumInviteDismissed", false)) {
             return;

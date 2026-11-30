@@ -164,6 +164,7 @@ public class MintgramRichPresence {
 
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.LEFT);
         card.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
@@ -175,7 +176,7 @@ public class MintgramRichPresence {
 
         LinearLayout topRow = new LinearLayout(context);
         topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        topRow.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
 
         boolean playingMusic = isMusicPlaying();
         if (playingMusic) {
@@ -189,21 +190,21 @@ public class MintgramRichPresence {
                 coverView.setOutlineProvider(new android.view.ViewOutlineProvider() {
                     @Override
                     public void getOutline(View view, android.graphics.Outline outline) {
-                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), AndroidUtilities.dp(12));
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), AndroidUtilities.dp(14));
                     }
                 });
-                topRow.addView(coverView, LayoutHelper.createLinear(48, 48, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+                topRow.addView(coverView, LayoutHelper.createLinear(64, 64, Gravity.LEFT | Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
             } else {
                 TextView iconView = new TextView(context);
                 iconView.setText("🎵");
-                iconView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+                iconView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
                 iconView.setGravity(Gravity.CENTER);
                 GradientDrawable pillBg = new GradientDrawable();
                 pillBg.setShape(GradientDrawable.RECTANGLE);
-                pillBg.setCornerRadius(AndroidUtilities.dp(12));
+                pillBg.setCornerRadius(AndroidUtilities.dp(14));
                 pillBg.setColor(Theme.multAlpha(accent, 0.14f));
                 iconView.setBackground(pillBg);
-                topRow.addView(iconView, LayoutHelper.createLinear(48, 48, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+                topRow.addView(iconView, LayoutHelper.createLinear(64, 64, Gravity.LEFT | Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
             }
         } else {
             boolean drewCustomImg = false;
@@ -219,10 +220,10 @@ public class MintgramRichPresence {
                         imgView.setOutlineProvider(new android.view.ViewOutlineProvider() {
                             @Override
                             public void getOutline(View view, android.graphics.Outline outline) {
-                                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+                                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), AndroidUtilities.dp(14));
                             }
                         });
-                        topRow.addView(imgView, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+                        topRow.addView(imgView, LayoutHelper.createLinear(64, 64, Gravity.LEFT | Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
                         drewCustomImg = true;
                     }
                 }
@@ -231,18 +232,20 @@ public class MintgramRichPresence {
                 TextView iconView = new TextView(context);
                 String customIcon = TextUtils.isEmpty(MintgramConfig.richPresenceIcon) ? "⚡" : MintgramConfig.richPresenceIcon;
                 iconView.setText(customIcon);
-                iconView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+                iconView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
                 iconView.setGravity(Gravity.CENTER);
                 GradientDrawable pillBg = new GradientDrawable();
-                pillBg.setShape(GradientDrawable.OVAL);
+                pillBg.setShape(GradientDrawable.RECTANGLE);
+                pillBg.setCornerRadius(AndroidUtilities.dp(14));
                 pillBg.setColor(Theme.multAlpha(accent, 0.14f));
                 iconView.setBackground(pillBg);
-                topRow.addView(iconView, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+                topRow.addView(iconView, LayoutHelper.createLinear(64, 64, Gravity.LEFT | Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
             }
         }
 
         LinearLayout textCol = new LinearLayout(context);
         textCol.setOrientation(LinearLayout.VERTICAL);
+        textCol.setGravity(Gravity.LEFT);
 
         TextView titleView = new TextView(context);
         if (playingMusic) {

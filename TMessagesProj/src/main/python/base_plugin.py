@@ -162,3 +162,6 @@ class BasePlugin:
                 pass
         self._hooks.clear()
         self._menu_items.clear()
+
+
+from hook_utils import find_class, XposedHelpers

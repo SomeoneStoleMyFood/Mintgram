@@ -43,6 +43,48 @@ def copy_to_clipboard(text):
         return False
 
 
+def get_clipboard_text():
+    try:
+        ctx = ApplicationLoader.applicationContext
+        if ctx is None:
+            return ""
+        cm = ctx.getSystemService("clipboard")
+        if cm is not None and cm.hasPrimaryClip():
+            clip = cm.getPrimaryClip()
+            if clip is not None and clip.getItemCount() > 0:
+                t = clip.getItemAt(0).coerceToText(ctx)
+                return str(t) if t is not None else ""
+    except Exception as e:
+        log(f"get_clipboard_text error: {e}")
+    return ""
+
+
+def open_url(url):
+    def _open():
+        try:
+            ctx = ApplicationLoader.applicationContext
+            if ctx is not None:
+                Intent = jclass("android.content.Intent")
+                Uri = jclass("android.net.Uri")
+                intent = Intent(Intent.ACTION_VIEW, Uri.parse(str(url)))
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ctx.startActivity(intent)
+        except Exception as e:
+            log(f"open_url error: {e}")
+    run_on_ui_thread(_open)
+
+
+def vibrate(duration=50):
+    try:
+        ctx = ApplicationLoader.applicationContext
+        if ctx is not None:
+            vib = ctx.getSystemService("vibrator")
+            if vib is not None and vib.hasVibrator():
+                vib.vibrate(int(duration))
+    except Exception:
+        pass
+
+
 def show_toast(message, long_duration=False):
     def _t():
         try:

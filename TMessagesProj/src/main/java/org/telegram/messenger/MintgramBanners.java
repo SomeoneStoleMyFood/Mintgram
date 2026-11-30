@@ -17,9 +17,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import org.telegram.tgnet.ConnectionsManager;
+import org.json.JSONObject;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.tgnet.tl.TL_account;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
@@ -36,6 +35,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -43,17 +43,53 @@ import java.util.concurrent.ConcurrentHashMap;
 public class MintgramBanners {
 
     private static final String PREFS = "mintgram_banners";
-    private static final char MARK_START = '\u2061';
-    private static final char MARK_END = '\u2062';
-    private static final char[] ZW = {'\u200B', '\u200C', '\u200D', '\uFEFF'};
+    private static final String BANNERS_JSON_URL = "https://raw.githubusercontent.com/SomeoneStoleMyFood/Mintgram/main/banners.json";
 
+    private static final Map<String, String> REMOTE_BANNERS = new ConcurrentHashMap<>();
     private static final Map<String, Bitmap> MEMORY_CACHE = new ConcurrentHashMap<>();
     private static final Set<String> LOADING_KEYS = ConcurrentHashMap.newKeySet();
     private static final Paint DRAW_PAINT = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private static final Paint SCRIM_PAINT = new Paint();
+    private static volatile boolean fetchedRemote = false;
 
     static {
         SCRIM_PAINT.setColor(0x55000000);
+    }
+
+    public static void fetchRemoteBannersAsync(Runnable onLoaded) {
+        if (fetchedRemote) {
+            return;
+        }
+        fetchedRemote = true;
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(BANNERS_JSON_URL).openConnection();
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(10000);
+                c.setRequestProperty("User-Agent", "Mintgram");
+                if (c.getResponseCode() == 200) {
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = br.readLine()) != null) sb.append(line);
+                    }
+                    JSONObject obj = new JSONObject(sb.toString());
+                    Iterator<String> keys = obj.keys();
+                    while (keys.hasNext()) {
+                        String k = keys.next();
+                        String v = obj.optString(k, "");
+                        if (!TextUtils.isEmpty(v)) {
+                            REMOTE_BANNERS.put(k, v);
+                        }
+                    }
+                    if (onLoaded != null) {
+                        AndroidUtilities.runOnUIThread(onLoaded);
+                    }
+                }
+                c.disconnect();
+            } catch (Throwable ignore) {
+            }
+        });
     }
 
     public static String getMyBannerUrl() {
@@ -76,171 +112,14 @@ public class MintgramBanners {
         }
         ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit().remove("my_banner_url").remove("my_banner_local").apply();
-        syncBannerKeyToBio(UserConfig.selectedAccount, "");
-    }
-
-    private static final String BASE62 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-    public static String extractBannerKey(CharSequence bio) {
-        if (TextUtils.isEmpty(bio)) {
-            return "";
-        }
-        String s = bio.toString();
-        int a = s.indexOf(MARK_START);
-        int b = s.indexOf(MARK_END, a + 1);
-        if (a == -1 || b <= a + 4) {
-            return "";
-        }
-        String body = s.substring(a + 1, b);
-        if (body.length() == 18) {
-            StringBuilder key = new StringBuilder(6);
-            for (int i = 0; i < 6; i++) {
-                int val = 0;
-                for (int j = 0; j < 3; j++) {
-                    char c = body.charAt(i * 3 + j);
-                    int idx = -1;
-                    for (int k = 0; k < 4; k++) {
-                        if (ZW[k] == c) {
-                            idx = k;
-                            break;
-                        }
-                    }
-                    if (idx == -1) return "";
-                    val = (val << 2) | idx;
-                }
-                if (val >= BASE62.length()) return "";
-                key.append(BASE62.charAt(val));
-            }
-            return key.toString() + ".jpg";
-        }
-        if (body.length() % 4 != 0) {
-            return "";
-        }
-        byte[] out = new byte[body.length() / 4];
-        for (int i = 0; i < out.length; i++) {
-            int val = 0;
-            for (int j = 0; j < 4; j++) {
-                char c = body.charAt(i * 4 + j);
-                int idx = -1;
-                for (int k = 0; k < 4; k++) {
-                    if (ZW[k] == c) {
-                        idx = k;
-                        break;
-                    }
-                }
-                if (idx == -1) {
-                    return "";
-                }
-                val = (val << 2) | idx;
-            }
-            out[i] = (byte) val;
-        }
-        return new String(out, StandardCharsets.UTF_8);
-    }
-
-    public static String stripBannerFromBio(String bio) {
-        if (TextUtils.isEmpty(bio)) {
-            return "";
-        }
-        int a = bio.indexOf(MARK_START);
-        int b = bio.indexOf(MARK_END, a + 1);
-        if (a != -1 && b > a) {
-            return bio.substring(0, a) + bio.substring(b + 1);
-        }
-        return bio;
-    }
-
-    private static String encodeKey(String key) {
-        if (key != null && key.endsWith(".jpg") && key.length() == 10) {
-            String stem = key.substring(0, 6);
-            boolean ok = true;
-            StringBuilder compact = new StringBuilder();
-            compact.append(MARK_START);
-            for (int i = 0; i < 6; i++) {
-                int idx = BASE62.indexOf(stem.charAt(i));
-                if (idx < 0) {
-                    ok = false;
-                    break;
-                }
-                compact.append(ZW[(idx >> 4) & 3]);
-                compact.append(ZW[(idx >> 2) & 3]);
-                compact.append(ZW[idx & 3]);
-            }
-            if (ok) {
-                compact.append(MARK_END);
-                return compact.toString();
-            }
-        }
-        byte[] data = key.getBytes(StandardCharsets.UTF_8);
-        StringBuilder sb = new StringBuilder();
-        sb.append(MARK_START);
-        for (byte b : data) {
-            int v = b & 0xFF;
-            sb.append(ZW[(v >> 6) & 3]);
-            sb.append(ZW[(v >> 4) & 3]);
-            sb.append(ZW[(v >> 2) & 3]);
-            sb.append(ZW[v & 3]);
-        }
-        sb.append(MARK_END);
-        return sb.toString();
-    }
-
-    public static void syncBannerKeyToBio(int account, String shortKey) {
-        syncBannerKeyToBio(null, account, shortKey, true);
-    }
-
-    public static void syncBannerKeyToBio(Activity activity, int account, String shortKey, boolean allowTrimIfAsked) {
-        long selfId = UserConfig.getInstance(account).getClientUserId();
-        TLRPC.UserFull full = MessagesController.getInstance(account).getUserFull(selfId);
-        String clean = stripBannerFromBio(full != null && full.about != null ? full.about : "").trim();
-        if (TextUtils.isEmpty(shortKey)) {
-            sendBioUpdate(account, full, clean);
-            return;
-        }
-        String tag = encodeKey(shortKey);
-        int maxVis = Math.max(2, 70 - tag.length());
-        if (clean.length() > maxVis && !allowTrimIfAsked && activity != null) {
-            AndroidUtilities.runOnUIThread(() -> {
-                new org.telegram.ui.ActionBar.AlertDialog.Builder(activity)
-                        .setTitle("Мало места в Bio")
-                        .setMessage("Для публичного баннера нужно " + tag.length() + " скрытых символов в «О себе» (сейчас занято " + clean.length() + "/70). Обрезать конец Bio или оставить баннер только для себя?")
-                        .setPositiveButton("Обрезать и опубликовать", (d, w) -> {
-                            String trimmed = clean.substring(0, maxVis);
-                            String nextBio = trimmed.length() >= 2 ? (trimmed.substring(0, 1) + tag + trimmed.substring(1)) : (trimmed + tag + ".");
-                            sendBioUpdate(account, full, nextBio);
-                        })
-                        .setNegativeButton("Только для себя", null)
-                        .show();
-            });
-            return;
-        }
-        String vis = clean.length() > maxVis ? clean.substring(0, maxVis) : clean;
-        String nextBio;
-        if (vis.length() >= 2) {
-            nextBio = vis.substring(0, 1) + tag + vis.substring(1);
-        } else {
-            String base = vis.isEmpty() ? "🌿" : vis;
-            nextBio = base + tag + ".";
-        }
-        sendBioUpdate(account, full, nextBio);
-    }
-
-    private static void sendBioUpdate(int account, TLRPC.UserFull full, String nextBio) {
-        TL_account.updateProfile req = new TL_account.updateProfile();
-        req.flags |= 4;
-        req.about = nextBio;
-        ConnectionsManager.getInstance(account).sendRequest(req, (resp, err) -> {
-            if (err == null && full != null) {
-                full.about = nextBio;
-            }
-        });
+        MEMORY_CACHE.remove("local_self");
     }
 
     public static void uploadAndSetBanner(Activity activity, Uri imageUri, BaseFragment fragment, Runnable onDone) {
         if (activity == null || imageUri == null) {
             return;
         }
-        Toast.makeText(activity, "Загрузка фото-баннера...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, "Сохранение и загрузка фото-баннера...", Toast.LENGTH_SHORT).show();
         Utilities.globalQueue.postRunnable(() -> {
             try (InputStream is = activity.getContentResolver().openInputStream(imageUri)) {
                 if (is == null) return;
@@ -253,60 +132,62 @@ public class MintgramBanners {
                     scaled = Bitmap.createScaledBitmap(raw, maxW, h, true);
                 }
                 ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                scaled.compress(Bitmap.CompressFormat.JPEG, 82, bos);
+                scaled.compress(Bitmap.CompressFormat.JPEG, 85, bos);
                 byte[] jpgBytes = bos.toByteArray();
 
                 File localFile = new File(ApplicationLoader.getFilesDirFixed(), "mintgram_my_banner.jpg");
                 try (FileOutputStream fos = new FileOutputStream(localFile)) {
                     fos.write(jpgBytes);
                 }
+                ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                        .edit()
+                        .putString("my_banner_local", localFile.getAbsolutePath())
+                        .apply();
                 MEMORY_CACHE.put("local_self", scaled);
 
-                String boundary = "----MintgramBanner" + System.currentTimeMillis();
-                HttpURLConnection conn = (HttpURLConnection) new URL("https://catbox.moe/user/api.php").openConnection();
-                conn.setRequestMethod("POST");
-                conn.setDoOutput(true);
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(30000);
-                conn.setRequestProperty("User-Agent", "Mintgram");
-                conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+                String uploadedUrl = "";
+                try {
+                    String boundary = "----MintgramBanner" + System.currentTimeMillis();
+                    HttpURLConnection conn = (HttpURLConnection) new URL("https://catbox.moe/user/api.php").openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setDoOutput(true);
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(30000);
+                    conn.setRequestProperty("User-Agent", "Mintgram");
+                    conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
 
-                try (OutputStream os = conn.getOutputStream()) {
-                    os.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"reqtype\"\r\n\r\nfileupload\r\n").getBytes(StandardCharsets.UTF_8));
-                    os.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"fileToUpload\"; filename=\"banner.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n").getBytes(StandardCharsets.UTF_8));
-                    os.write(jpgBytes);
-                    os.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
-                }
-
-                int code = conn.getResponseCode();
-                StringBuilder resp = new StringBuilder();
-                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = br.readLine()) != null) {
-                        resp.append(line);
+                    try (OutputStream os = conn.getOutputStream()) {
+                        os.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"reqtype\"\r\n\r\nfileupload\r\n").getBytes(StandardCharsets.UTF_8));
+                        os.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"fileToUpload\"; filename=\"banner.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+                        os.write(jpgBytes);
+                        os.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
                     }
-                }
-                conn.disconnect();
 
-                String url = resp.toString().trim();
-                if (code == 200 && url.startsWith("https://")) {
-                    String shortKey = url.substring(url.lastIndexOf('/') + 1);
-                    ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                            .edit()
-                            .putString("my_banner_url", url)
-                            .putString("my_banner_local", localFile.getAbsolutePath())
-                            .apply();
-                    MEMORY_CACHE.put(shortKey, scaled);
-                    syncBannerKeyToBio(activity, UserConfig.selectedAccount, shortKey, false);
-                    AndroidUtilities.runOnUIThread(() -> {
-                        if (onDone != null) onDone.run();
-                        if (fragment != null) {
-                            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, "Фото-баннер установлен и виден другим!").show();
+                    if (conn.getResponseCode() == 200) {
+                        StringBuilder resp = new StringBuilder();
+                        try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                            String line;
+                            while ((line = br.readLine()) != null) resp.append(line);
                         }
-                    });
-                } else {
-                    AndroidUtilities.runOnUIThread(() -> Toast.makeText(activity, "Ошибка загрузки фото (" + code + ")", Toast.LENGTH_SHORT).show());
+                        String u = resp.toString().trim();
+                        if (u.startsWith("https://")) {
+                            uploadedUrl = u;
+                            ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                                    .edit().putString("my_banner_url", u).apply();
+                        }
+                    }
+                    conn.disconnect();
+                } catch (Throwable ignore) {
                 }
+
+                String finalUrl = uploadedUrl;
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (onDone != null) onDone.run();
+                    if (fragment != null) {
+                        BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check,
+                                TextUtils.isEmpty(finalUrl) ? "Фото-баннер установлен!" : "Фото-баннер установлен! Ссылка сохранена.").show();
+                    }
+                });
             } catch (Throwable e) {
                 FileLog.e(e);
                 AndroidUtilities.runOnUIThread(() -> Toast.makeText(activity, "Не удалось загрузить фото-баннер", Toast.LENGTH_SHORT).show());
@@ -315,57 +196,6 @@ public class MintgramBanners {
     }
 
     public static Bitmap resolveBannerBitmap(TLRPC.UserFull userInfo, boolean isSelf, View targetView) {
-        String key = userInfo != null ? extractBannerKey(userInfo.about) : "";
-        if (!TextUtils.isEmpty(key)) {
-            Bitmap cached = MEMORY_CACHE.get(key);
-            if (cached != null && !cached.isRecycled()) {
-                return cached;
-            }
-            File cacheDir = new File(ApplicationLoader.getFilesDirFixed(), "mintgram_banner_cache");
-            File cacheFile = new File(cacheDir, key);
-            if (cacheFile.exists()) {
-                Bitmap disk = BitmapFactory.decodeFile(cacheFile.getAbsolutePath());
-                if (disk != null) {
-                    MEMORY_CACHE.put(key, disk);
-                    return disk;
-                }
-            }
-            if (LOADING_KEYS.add(key)) {
-                Utilities.globalQueue.postRunnable(() -> {
-                    try {
-                        if (!cacheDir.exists()) cacheDir.mkdirs();
-                        String fullUrl = key.startsWith("http") ? key : ("https://files.catbox.moe/" + key);
-                        HttpURLConnection c = (HttpURLConnection) new URL(fullUrl).openConnection();
-                        c.setConnectTimeout(15000);
-                        c.setReadTimeout(20000);
-                        c.setRequestProperty("User-Agent", "Mintgram");
-                        if (c.getResponseCode() == 200) {
-                            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                            byte[] buf = new byte[8192];
-                            int n;
-                            try (InputStream is = c.getInputStream()) {
-                                while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
-                            }
-                            byte[] bytes = bos.toByteArray();
-                            try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
-                                fos.write(bytes);
-                            }
-                            Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-                            if (bmp != null) {
-                                MEMORY_CACHE.put(key, bmp);
-                                if (targetView != null) {
-                                    targetView.postInvalidate();
-                                }
-                            }
-                        }
-                        c.disconnect();
-                    } catch (Throwable ignore) {
-                    } finally {
-                        LOADING_KEYS.remove(key);
-                    }
-                });
-            }
-        }
         if (isSelf) {
             String localPath = getMyLocalBannerPath();
             if (!TextUtils.isEmpty(localPath)) {
@@ -380,6 +210,60 @@ public class MintgramBanners {
                         MEMORY_CACHE.put("local_self", disk);
                         return disk;
                     }
+                }
+            }
+        }
+        fetchRemoteBannersAsync(targetView != null ? targetView::postInvalidate : null);
+        if (userInfo != null) {
+            String url = REMOTE_BANNERS.get(String.valueOf(userInfo.id));
+            if (!TextUtils.isEmpty(url)) {
+                String key = "u_" + userInfo.id;
+                Bitmap cached = MEMORY_CACHE.get(key);
+                if (cached != null && !cached.isRecycled()) {
+                    return cached;
+                }
+                File cacheDir = new File(ApplicationLoader.getFilesDirFixed(), "mintgram_banner_cache");
+                File cacheFile = new File(cacheDir, key + ".jpg");
+                if (cacheFile.exists()) {
+                    Bitmap disk = BitmapFactory.decodeFile(cacheFile.getAbsolutePath());
+                    if (disk != null) {
+                        MEMORY_CACHE.put(key, disk);
+                        return disk;
+                    }
+                }
+                if (LOADING_KEYS.add(key)) {
+                    Utilities.globalQueue.postRunnable(() -> {
+                        try {
+                            if (!cacheDir.exists()) cacheDir.mkdirs();
+                            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                            c.setConnectTimeout(15000);
+                            c.setReadTimeout(20000);
+                            c.setRequestProperty("User-Agent", "Mintgram");
+                            if (c.getResponseCode() == 200) {
+                                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                                byte[] buf = new byte[8192];
+                                int n;
+                                try (InputStream is = c.getInputStream()) {
+                                    while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
+                                }
+                                byte[] bytes = bos.toByteArray();
+                                try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
+                                    fos.write(bytes);
+                                }
+                                Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                                if (bmp != null) {
+                                    MEMORY_CACHE.put(key, bmp);
+                                    if (targetView != null) {
+                                        targetView.postInvalidate();
+                                    }
+                                }
+                            }
+                            c.disconnect();
+                        } catch (Throwable ignore) {
+                        } finally {
+                            LOADING_KEYS.remove(key);
+                        }
+                    });
                 }
             }
         }
@@ -420,7 +304,7 @@ public class MintgramBanners {
         root.addView(titleTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         TextView subTv = new TextView(activity);
-        subTv.setText("Фото загружается и привязывается к профилю — другие пользователи Mintgram сразу увидят ваш баннер.");
+        subTv.setText("Выберите фото для шапки профиля (без изменения Bio). Ссылку на загруженный баннер можно добавить в banners.json в @mintgramforum, чтобы его видели все.");
         subTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
         subTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         root.addView(subTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 14));
@@ -458,7 +342,23 @@ public class MintgramBanners {
         });
         root.addView(pickBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 0, 0, 0, 8));
 
-        if (!TextUtils.isEmpty(getMyBannerUrl()) || !TextUtils.isEmpty(localPath)) {
+        String myUrl = getMyBannerUrl();
+        if (!TextUtils.isEmpty(myUrl)) {
+            TextView copyBtn = new TextView(activity);
+            copyBtn.setText("Скопировать ссылку баннера");
+            copyBtn.setGravity(Gravity.CENTER);
+            copyBtn.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
+            copyBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            copyBtn.setOnClickListener(v -> {
+                AndroidUtilities.addToClipboard(myUrl);
+                if (fragment != null) {
+                    BulletinFactory.of(fragment).createCopyBulletin("Ссылка скопирована").show();
+                }
+            });
+            root.addView(copyBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 40));
+        }
+
+        if (!TextUtils.isEmpty(myUrl) || !TextUtils.isEmpty(localPath)) {
             TextView clearBtn = new TextView(activity);
             clearBtn.setText("Убрать фото-баннер");
             clearBtn.setGravity(Gravity.CENTER);
