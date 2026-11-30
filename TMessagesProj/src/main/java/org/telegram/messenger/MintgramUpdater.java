@@ -140,12 +140,25 @@ public class MintgramUpdater {
                 String apkName = "";
                 long apkSize = 0;
                 if (assets != null) {
+                    boolean wantLite = BuildConfig.LITE_VERSION;
                     for (int i = 0; i < assets.length(); i++) {
                         JSONObject a = assets.optJSONObject(i);
-                        if (a != null && a.optString("name", "").toLowerCase().endsWith(".apk")) {
-                            apkName = a.optString("name", "");
-                            apkUrl = a.optString("browser_download_url", "");
-                            apkSize = a.optLong("size", 0);
+                        if (a != null) {
+                            String n = a.optString("name", "");
+                            String nl = n.toLowerCase();
+                            if (nl.endsWith(".apk")) {
+                                boolean isLiteAsset = nl.contains("lite");
+                                if (isLiteAsset == wantLite) {
+                                    apkName = n;
+                                    apkUrl = a.optString("browser_download_url", "");
+                                    apkSize = a.optLong("size", 0);
+                                    break;
+                                } else if (apkUrl == null) {
+                                    apkName = n;
+                                    apkUrl = a.optString("browser_download_url", "");
+                                    apkSize = a.optLong("size", 0);
+                                }
+                            }
                         }
                     }
                 }
