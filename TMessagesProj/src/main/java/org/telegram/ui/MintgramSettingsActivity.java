@@ -366,10 +366,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                     listAdapter.notifyItemChanged(editedEmojiRow);
                 });
             } else if (position == syncGroupRow) {
-                showTextInputDialog("Группа синхронизации (@username или ID)", MintgramConfig.syncGroupUsername, val -> {
-                    MintgramConfig.setString("syncGroupUsername", val);
-                    listAdapter.notifyItemChanged(syncGroupRow);
-                });
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Используется официальная группа @mintgram_sync").show();
             } else if (position == autoSyncRow) {
                 MintgramConfig.setBool("autoSyncEnabled", !MintgramConfig.autoSyncEnabled);
                 ((TextCheckCell) view).setChecked(MintgramConfig.autoSyncEnabled);
@@ -1078,8 +1075,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                     String ev = android.text.TextUtils.isEmpty(MintgramConfig.editedMessageEmoji) ? "По умолчанию" : MintgramConfig.editedMessageEmoji;
                     cell.setTextAndValueAndIcon("Эмодзи изменённых сообщений", ev, R.drawable.msg_edit, true);
                 } else if (position == syncGroupRow) {
-                    String sg = android.text.TextUtils.isEmpty(MintgramConfig.syncGroupUsername) ? "Не задана" : MintgramConfig.syncGroupUsername;
-                    cell.setTextAndValueAndIcon("Группа синхронизации", sg, R.drawable.msg_groups, true);
+                    cell.setTextAndValueAndIcon("Группа синхронизации", "@mintgram_sync", R.drawable.msg_groups, true);
                 } else if (position == syncNowRow) {
                     cell.setTextAndIcon("Синхронизировать данные сейчас", R.drawable.msg_download, true);
                 } else if (position == shizukuPermRow) {

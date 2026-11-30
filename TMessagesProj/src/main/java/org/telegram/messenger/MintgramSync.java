@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class MintgramSync {
 
     private static final String PREFIX = "#mintgram_sync ";
+    private static final String SYNC_GROUP_USERNAME = "mintgram_sync";
     private static final ConcurrentHashMap<Long, String> syncedBanners = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Long, String[]> syncedRichPresence = new ConcurrentHashMap<>();
     private static volatile long lastSyncAt = 0L;
@@ -26,7 +27,7 @@ public class MintgramSync {
 
     public static void publishBanner(long userId, String url) {
         MintgramConfig.ensureLoaded();
-        if (!MintgramConfig.autoSyncEnabled || TextUtils.isEmpty(MintgramConfig.syncGroupUsername) || TextUtils.isEmpty(url)) {
+        if (!MintgramConfig.autoSyncEnabled || TextUtils.isEmpty(url)) {
             return;
         }
         try {
@@ -42,7 +43,7 @@ public class MintgramSync {
 
     public static void publishRichPresence(long userId, String title, String subtitle, String icon) {
         MintgramConfig.ensureLoaded();
-        if (!MintgramConfig.autoSyncEnabled || TextUtils.isEmpty(MintgramConfig.syncGroupUsername)) {
+        if (!MintgramConfig.autoSyncEnabled) {
             return;
         }
         try {
@@ -60,9 +61,6 @@ public class MintgramSync {
 
     public static void syncIfNeeded() {
         MintgramConfig.ensureLoaded();
-        if (TextUtils.isEmpty(MintgramConfig.syncGroupUsername)) {
-            return;
-        }
         long now = System.currentTimeMillis();
         if (now - lastSyncAt < 60_000L) {
             return;
@@ -73,10 +71,6 @@ public class MintgramSync {
 
     public static void syncNow(Runnable onDone) {
         MintgramConfig.ensureLoaded();
-        if (TextUtils.isEmpty(MintgramConfig.syncGroupUsername)) {
-            if (onDone != null) AndroidUtilities.runOnUIThread(onDone);
-            return;
-        }
         int account = UserConfig.selectedAccount;
         resolveGroupPeer(account, peerId -> {
             if (peerId == 0) {
@@ -144,31 +138,12 @@ public class MintgramSync {
     }
 
     private static void resolveGroupPeer(int account, PeerCallback cb) {
-        String raw = MintgramConfig.syncGroupUsername == null ? "" : MintgramConfig.syncGroupUsername.trim();
-        if (raw.isEmpty()) {
-            cb.onPeer(0);
-            return;
-        }
-        if (raw.startsWith("https://t.me/")) {
-            raw = raw.substring("https://t.me/".length());
-        } else if (raw.startsWith("t.me/")) {
-            raw = raw.substring("t.me/".length());
-        }
-        if (raw.startsWith("@")) {
-            raw = raw.substring(1);
-        }
-        try {
-            long id = Long.parseLong(raw);
-            cb.onPeer(id);
-            return;
-        } catch (NumberFormatException ignore) {
-        }
         if (resolvedPeerId != 0) {
             cb.onPeer(resolvedPeerId);
             return;
         }
         TLRPC.TL_contacts_resolveUsername req = new TLRPC.TL_contacts_resolveUsername();
-        req.username = raw;
+        req.username = SYNC_GROUP_USERNAME;
         ConnectionsManager.getInstance(account).sendRequest(req, (resp, err) -> {
             if (resp instanceof TLRPC.TL_contacts_resolvedPeer) {
                 TLRPC.TL_contacts_resolvedPeer rp = (TLRPC.TL_contacts_resolvedPeer) resp;
