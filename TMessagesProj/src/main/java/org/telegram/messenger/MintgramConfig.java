@@ -49,6 +49,10 @@ public class MintgramConfig {
     public static boolean force24hTime;
     public static boolean showDcInProfile = true;
     public static boolean hideTypingInDialogs;
+    public static int avatarRadiusPercent = 50;
+    public static boolean hideGiftButton;
+    public static boolean hideChannelShareButton;
+    public static boolean confirmLinks;
 
     public static boolean richPresenceEnabled;
     public static boolean richPresenceMusic;
@@ -130,6 +134,10 @@ public class MintgramConfig {
             force24hTime = p.getBoolean("force24hTime", false);
             showDcInProfile = p.getBoolean("showDcInProfile", true);
             hideTypingInDialogs = p.getBoolean("hideTypingInDialogs", false);
+            avatarRadiusPercent = p.getInt("avatarRadiusPercent", 50);
+            hideGiftButton = p.getBoolean("hideGiftButton", false);
+            hideChannelShareButton = p.getBoolean("hideChannelShareButton", false);
+            confirmLinks = p.getBoolean("confirmLinks", false);
 
             richPresenceEnabled = p.getBoolean("richPresenceEnabled", true);
             richPresenceMusic = p.getBoolean("richPresenceMusic", true);
@@ -196,10 +204,27 @@ public class MintgramConfig {
             case "force24hTime": force24hTime = val; break;
             case "showDcInProfile": showDcInProfile = val; break;
             case "hideTypingInDialogs": hideTypingInDialogs = val; break;
+            case "hideGiftButton": hideGiftButton = val; break;
+            case "hideChannelShareButton": hideChannelShareButton = val; break;
+            case "confirmLinks": confirmLinks = val; break;
             case "richPresenceEnabled": richPresenceEnabled = val; break;
             case "richPresenceMusic": richPresenceMusic = val; break;
             case "richPresenceSyncBio": richPresenceSyncBio = val; break;
         }
+    }
+
+    public static void setAvatarRadiusPercent(int pct) {
+        avatarRadiusPercent = Math.max(0, Math.min(50, pct));
+        squareAvatars = avatarRadiusPercent < 50;
+        edit().putInt("avatarRadiusPercent", avatarRadiusPercent).putBoolean("squareAvatars", squareAvatars).apply();
+    }
+
+    public static int getAvatarRadiusPx(int defaultRadiusPx) {
+        ensureLoaded();
+        if (avatarRadiusPercent >= 50) {
+            return defaultRadiusPx;
+        }
+        return Math.round(defaultRadiusPx * (avatarRadiusPercent / 50f));
     }
 
     public static void setUpdateIntervalMinutes(int minutes) {

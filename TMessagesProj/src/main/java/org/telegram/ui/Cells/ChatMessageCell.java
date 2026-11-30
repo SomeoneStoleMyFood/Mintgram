@@ -15844,6 +15844,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 return false;
             }
         }
+        if (org.telegram.messenger.MintgramConfig.hideChannelShareButton) {
+            return false;
+        }
         return messageObject.needDrawShareButton();
     }
 

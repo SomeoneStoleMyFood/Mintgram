@@ -647,9 +647,12 @@ public class AvatarDrawable extends Drawable {
                 canvas.save();
                 canvas.rotate(-45, size / 2.0f, size / 2.0f);
             }
-            if (roundRadius > 0) {
+            int customR = org.telegram.messenger.MintgramConfig.avatarRadiusPercent < 50
+                    ? org.telegram.messenger.MintgramConfig.getAvatarRadiusPx(size / 2)
+                    : roundRadius;
+            if (customR >= 0 && (customR > 0 || org.telegram.messenger.MintgramConfig.avatarRadiusPercent == 0)) {
                 AndroidUtilities.rectTmp.set(0, 0, size, size);
-                canvas.drawRoundRect(AndroidUtilities.rectTmp, roundRadius, roundRadius, backgroundPaint);
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, customR, customR, backgroundPaint);
             } else {
                 canvas.drawCircle(size / 2.0f, size / 2.0f, size / 2.0f, backgroundPaint);
             }

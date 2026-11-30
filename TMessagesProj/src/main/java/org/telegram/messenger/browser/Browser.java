@@ -185,6 +185,19 @@ public class Browser {
     }
 
     public static void openUrl(Context context, Uri uri, boolean allowCustom) {
+        if (org.telegram.messenger.MintgramConfig.confirmLinks && context instanceof android.app.Activity && uri != null) {
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) && (host == null || !host.endsWith("t.me"))) {
+                new org.telegram.ui.ActionBar.AlertDialog.Builder(context)
+                        .setTitle("Открыть ссылку?")
+                        .setMessage(uri.toString())
+                        .setPositiveButton("Открыть", (d, w) -> openUrl(context, uri, allowCustom, true))
+                        .setNegativeButton("Отмена", null)
+                        .show();
+                return;
+            }
+        }
         openUrl(context, uri, allowCustom, true);
     }
 

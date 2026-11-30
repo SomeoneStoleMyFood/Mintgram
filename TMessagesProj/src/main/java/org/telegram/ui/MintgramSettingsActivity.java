@@ -84,6 +84,9 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int force24hTimeRow;
     private int showDcRow;
     private int hideTypingInDialogsRow;
+    private int hideGiftButtonRow;
+    private int hideChannelShareRow;
+    private int confirmLinksRow;
     private int bubbleRadiusRow;
     private int customDividerRow;
 
@@ -180,6 +183,9 @@ public class MintgramSettingsActivity extends BaseFragment {
         force24hTimeRow = rowCount++;
         showDcRow = rowCount++;
         hideTypingInDialogsRow = rowCount++;
+        hideGiftButtonRow = rowCount++;
+        hideChannelShareRow = rowCount++;
+        confirmLinksRow = rowCount++;
         bubbleRadiusRow = rowCount++;
         customDividerRow = rowCount++;
 
@@ -279,8 +285,16 @@ public class MintgramSettingsActivity extends BaseFragment {
                 MintgramConfig.setBool("showSecondsInTime", !MintgramConfig.showSecondsInTime);
                 ((TextCheckCell) view).setChecked(MintgramConfig.showSecondsInTime);
             } else if (position == squareAvatarsRow) {
-                MintgramConfig.setBool("squareAvatars", !MintgramConfig.squareAvatars);
-                ((TextCheckCell) view).setChecked(MintgramConfig.squareAvatars);
+                final int[] pcts = {50, 35, 22, 10, 0};
+                final CharSequence[] labels = {"50% (Круг)", "35% (Squircle)", "22% (Скруглённый)", "10% (Мягкий квадрат)", "0% (Квадрат)"};
+                new AlertDialog.Builder(context)
+                        .setTitle("Скругление аватаров")
+                        .setItems(labels, (d, which) -> {
+                            MintgramConfig.setAvatarRadiusPercent(pcts[which]);
+                            listAdapter.notifyItemChanged(squareAvatarsRow);
+                            BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Скругление аватаров: " + labels[which]).show();
+                        })
+                        .show();
             } else if (position == confirmStickersRow) {
                 MintgramConfig.setBool("confirmStickers", !MintgramConfig.confirmStickers);
                 ((TextCheckCell) view).setChecked(MintgramConfig.confirmStickers);
@@ -348,6 +362,15 @@ public class MintgramSettingsActivity extends BaseFragment {
             } else if (position == hideTypingInDialogsRow) {
                 MintgramConfig.setBool("hideTypingInDialogs", !MintgramConfig.hideTypingInDialogs);
                 ((TextCheckCell) view).setChecked(MintgramConfig.hideTypingInDialogs);
+            } else if (position == hideGiftButtonRow) {
+                MintgramConfig.setBool("hideGiftButton", !MintgramConfig.hideGiftButton);
+                ((TextCheckCell) view).setChecked(MintgramConfig.hideGiftButton);
+            } else if (position == hideChannelShareRow) {
+                MintgramConfig.setBool("hideChannelShareButton", !MintgramConfig.hideChannelShareButton);
+                ((TextCheckCell) view).setChecked(MintgramConfig.hideChannelShareButton);
+            } else if (position == confirmLinksRow) {
+                MintgramConfig.setBool("confirmLinks", !MintgramConfig.confirmLinks);
+                ((TextCheckCell) view).setChecked(MintgramConfig.confirmLinks);
             } else if (position == bubbleRadiusRow) {
                 final int[] radii = {4, 10, 17, 24};
                 final CharSequence[] labels = {"4 dp (Острые)", "10 dp (Умеренные)", "17 dp (Стандарт)", "24 dp (Круглые)"};
@@ -804,7 +827,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 return 0;
             } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow || position == richPresenceDividerRow || position == atmosphereDividerRow) {
                 return 3;
-            } else if (position == customAppTitleRow || position == bubbleRadiusRow || position == profileBannerRow || position == shareMintgramRow || position == mintgramStatsRow || position == panicLockRow || position == refreshBadgesRow || position == autoCheckUpdatesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
+            } else if (position == customAppTitleRow || position == squareAvatarsRow || position == bubbleRadiusRow || position == profileBannerRow || position == shareMintgramRow || position == mintgramStatsRow || position == panicLockRow || position == refreshBadgesRow || position == autoCheckUpdatesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
                 return 2;
             }
             return 1;
@@ -853,7 +876,6 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == hidePhoneRow) cell.setTextAndCheck("Скрыть номер телефона", MintgramConfig.hidePhoneNumber, true);
                 else if (position == hideStoriesRow) cell.setTextAndCheck("Скрыть истории", MintgramConfig.hideStories, true);
                 else if (position == showSecondsRow) cell.setTextAndCheck("Секунды во времени сообщений", MintgramConfig.showSecondsInTime, true);
-                else if (position == squareAvatarsRow) cell.setTextAndCheck("Квадратные аватары", MintgramConfig.squareAvatars, true);
                 else if (position == confirmStickersRow) cell.setTextAndCheck("Подтверждать отправку стикеров", MintgramConfig.confirmStickers, true);
                 else if (position == disableCameraRow) cell.setTextAndCheck("Скрыть кнопку камеры", MintgramConfig.disableCameraButton, true);
                 else if (position == hideKeyboardRow) cell.setTextAndCheck("Скрывать клавиатуру при скролле", MintgramConfig.hideKeyboardOnScroll, true);
@@ -876,6 +898,9 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == force24hTimeRow) cell.setTextAndCheck("24-часовой формат времени", MintgramConfig.force24hTime, true);
                 else if (position == showDcRow) cell.setTextAndCheck("Показывать DC в профиле", MintgramConfig.showDcInProfile, true);
                 else if (position == hideTypingInDialogsRow) cell.setTextAndCheck("Скрыть «печатает...» в списке чатов", MintgramConfig.hideTypingInDialogs, true);
+                else if (position == hideGiftButtonRow) cell.setTextAndCheck("Скрыть кнопку подарков в чате", MintgramConfig.hideGiftButton, true);
+                else if (position == hideChannelShareRow) cell.setTextAndCheck("Скрыть кнопку «Поделиться» в каналах", MintgramConfig.hideChannelShareButton, true);
+                else if (position == confirmLinksRow) cell.setTextAndCheck("Подтверждать открытие ссылок", MintgramConfig.confirmLinks, true);
                 else if (position == richPresenceEnabledRow) cell.setTextAndCheck("Показывать Rich Presence в профиле", MintgramConfig.richPresenceEnabled, true);
                 else if (position == richPresenceMusicRow) cell.setTextAndCheck("Отслеживать музыку", MintgramConfig.richPresenceMusic, true);
                 else if (position == richPresenceSyncBioRow) cell.setTextAndCheck("Транслировать трек в «О себе» (Bio)", MintgramConfig.richPresenceSyncBio, true);
@@ -893,6 +918,8 @@ public class MintgramSettingsActivity extends BaseFragment {
                 TextCell cell = (TextCell) holder.itemView;
                 if (position == customAppTitleRow) {
                     cell.setTextAndValueAndIcon("Заголовок списка чатов", MintgramConfig.getAppTitle(), R.drawable.msg_edit, true);
+                } else if (position == squareAvatarsRow) {
+                    cell.setTextAndValueAndIcon("Скругление аватаров", MintgramConfig.avatarRadiusPercent + "%", R.drawable.msg_theme, true);
                 } else if (position == bubbleRadiusRow) {
                     cell.setTextAndValueAndIcon("Скругление пузырьков", org.telegram.messenger.SharedConfig.bubbleRadius + " dp", R.drawable.msg_theme, false);
                 } else if (position == profileBannerRow) {
