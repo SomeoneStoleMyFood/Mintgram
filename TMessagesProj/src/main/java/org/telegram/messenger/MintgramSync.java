@@ -123,6 +123,11 @@ public class MintgramSync {
         int account = UserConfig.selectedAccount;
         resolveGroupPeer(account, peerId -> {
             if (peerId == 0) return;
+            TLRPC.Chat chat = MessagesController.getInstance(account).getChat(-peerId);
+            if (chat != null && (chat.left || chat.kicked)) {
+                AndroidUtilities.runOnUIThread(() -> promptJoinAndSend(account, chat, peerId, text));
+                return;
+            }
             AndroidUtilities.runOnUIThread(() -> {
                 SendMessagesHelper.SendMessageParams p = new SendMessagesHelper.SendMessageParams();
                 p.peer = peerId;
@@ -131,6 +136,36 @@ public class MintgramSync {
                 SendMessagesHelper.getInstance(account).sendMessage(p);
             });
         });
+    }
+
+    private static volatile boolean joinPromptShowing = false;
+
+    private static void promptJoinAndSend(int account, TLRPC.Chat chat, long peerId, String pendingText) {
+        if (joinPromptShowing) return;
+        org.telegram.ui.ActionBar.BaseFragment frag = org.telegram.ui.LaunchActivity.getSafeLastFragment();
+        android.app.Activity act = frag != null ? frag.getParentActivity() : null;
+        if (act == null || act.isFinishing()) return;
+        joinPromptShowing = true;
+        new org.telegram.ui.ActionBar.AlertDialog.Builder(act)
+                .setTitle("Синхронизация Mintgram")
+                .setMessage("Вы не состоите в группе @" + SYNC_GROUP_USERNAME + ". Вступить в группу, чтобы отправлять и синхронизировать баннеры и Rich Presence?")
+                .setPositiveButton("Вступить", (d, w) -> {
+                    joinPromptShowing = false;
+                    TLRPC.TL_channels_joinChannel joinReq = new TLRPC.TL_channels_joinChannel();
+                    joinReq.channel = MessagesController.getInstance(account).getInputChannel(chat.id);
+                    ConnectionsManager.getInstance(account).sendRequest(joinReq, (resp, err) -> AndroidUtilities.runOnUIThread(() -> {
+                        if (err == null) {
+                            chat.left = false;
+                            SendMessagesHelper.SendMessageParams p = new SendMessagesHelper.SendMessageParams();
+                            p.peer = peerId;
+                            p.message = pendingText;
+                            p.notify = false;
+                            SendMessagesHelper.getInstance(account).sendMessage(p);
+                        }
+                    }));
+                })
+                .setNegativeButton("Отмена", (d, w) -> joinPromptShowing = false)
+                .show();
     }
 
     private interface PeerCallback {

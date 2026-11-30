@@ -61,7 +61,7 @@ public class MintgramConfig {
     public static boolean mintThemeEnabled;
     public static boolean chatCommandsEnabled = true;
     public static String syncGroupUsername = "";
-    public static boolean autoSyncEnabled;
+    public static boolean autoSyncEnabled = true;
 
     public static boolean richPresenceEnabled;
     public static boolean richPresenceMusic;
@@ -158,7 +158,7 @@ public class MintgramConfig {
             mintThemeEnabled = p.getBoolean("mintThemeEnabled", false);
             chatCommandsEnabled = p.getBoolean("chatCommandsEnabled", true);
             syncGroupUsername = p.getString("syncGroupUsername", "");
-            autoSyncEnabled = p.getBoolean("autoSyncEnabled", false);
+            autoSyncEnabled = p.getBoolean("autoSyncEnabled", true);
 
             richPresenceEnabled = p.getBoolean("richPresenceEnabled", true);
             richPresenceMusic = p.getBoolean("richPresenceMusic", true);
@@ -264,10 +264,13 @@ public class MintgramConfig {
         edit().putString(key, safe).apply();
         if ("richPresenceCustomText".equals(key)) {
             richPresenceCustomText = safe;
+            MintgramSync.publishRichPresence(UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId(), richPresenceCustomText, richPresenceDescription, richPresenceIcon);
         } else if ("richPresenceDescription".equals(key)) {
             richPresenceDescription = safe;
+            MintgramSync.publishRichPresence(UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId(), richPresenceCustomText, richPresenceDescription, richPresenceIcon);
         } else if ("richPresenceIcon".equals(key)) {
             richPresenceIcon = safe;
+            MintgramSync.publishRichPresence(UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId(), richPresenceCustomText, richPresenceDescription, richPresenceIcon);
         } else if ("richPresenceIconPath".equals(key)) {
             richPresenceIconPath = safe;
         } else if ("customAppTitle".equals(key)) {
