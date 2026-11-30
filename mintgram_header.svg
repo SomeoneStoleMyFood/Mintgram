@@ -1,67 +1,75 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#06120E"/>
-      <stop offset="50%" stop-color="#0B1E18"/>
-      <stop offset="100%" stop-color="#071510"/>
+      <stop offset="0%" stop-color="#051711"/>
+      <stop offset="50%" stop-color="#0A291E"/>
+      <stop offset="100%" stop-color="#061D15"/>
     </linearGradient>
-    <radialGradient id="mintGlow1" cx="20%" cy="22%" r="55%">
-      <stop offset="0%" stop-color="#43E6A0" stop-opacity="0.34"/>
-      <stop offset="55%" stop-color="#00A878" stop-opacity="0.12"/>
+    <radialGradient id="mintGlow1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#43E6A0" stop-opacity="0.75"/>
+      <stop offset="45%" stop-color="#00C896" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#00C896" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mintGlow2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#76F8D7" stop-opacity="0.68"/>
+      <stop offset="45%" stop-color="#00A878" stop-opacity="0.30"/>
       <stop offset="100%" stop-color="#00A878" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="mintGlow2" cx="82%" cy="80%" r="55%">
-      <stop offset="0%" stop-color="#6CDAB7" stop-opacity="0.30"/>
-      <stop offset="55%" stop-color="#006C51" stop-opacity="0.12"/>
-      <stop offset="100%" stop-color="#006C51" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="mintGlowCenter" cx="50%" cy="50%" r="42%">
-      <stop offset="0%" stop-color="#3DDC84" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#3DDC84" stop-opacity="0"/>
+    <radialGradient id="mintGlowCenter" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#56FFB2" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#008F68" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#008F68" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="shapeGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6CDAB7" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#006C51" stop-opacity="0.06"/>
+      <stop offset="0%" stop-color="#76F8D7" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#006C51" stop-opacity="0.08"/>
     </linearGradient>
     <linearGradient id="shapeGrad2" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#43E6A0" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#1B6E52" stop-opacity="0.04"/>
+      <stop offset="0%" stop-color="#43E6A0" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#1B6E52" stop-opacity="0.06"/>
     </linearGradient>
+    <clipPath id="cardClip">
+      <rect width="1200" height="360" rx="36"/>
+    </clipPath>
   </defs>
 
-  <rect width="1200" height="360" rx="36" fill="url(#bgGrad)"/>
-  <rect width="1200" height="360" rx="36" fill="url(#mintGlow1)"/>
-  <rect width="1200" height="360" rx="36" fill="url(#mintGlow2)"/>
-  <rect width="1200" height="360" rx="36" fill="url(#mintGlowCenter)"/>
+  <g clip-path="url(#cardClip)">
+    <rect width="1200" height="360" rx="36" fill="url(#bgGrad)"/>
 
-  <!-- M3E Squircle -->
-  <rect x="64" y="42" width="150" height="150" rx="46" transform="rotate(-14 139 117)" fill="url(#shapeGrad1)" stroke="#6CDAB7" stroke-opacity="0.28" stroke-width="2"/>
+    <!-- Strong Mint Ambient Lighting -->
+    <circle cx="200" cy="60" r="360" fill="url(#mintGlow1)"/>
+    <circle cx="1020" cy="300" r="380" fill="url(#mintGlow2)"/>
+    <circle cx="600" cy="180" r="320" fill="url(#mintGlowCenter)"/>
 
-  <!-- M3E Pill -->
-  <rect x="920" y="38" width="210" height="72" rx="36" transform="rotate(16 1025 74)" fill="url(#shapeGrad2)" stroke="#43E6A0" stroke-opacity="0.30" stroke-width="2"/>
+    <!-- M3E Squircle -->
+    <rect x="64" y="42" width="150" height="150" rx="46" transform="rotate(-14 139 117)" fill="url(#shapeGrad1)" stroke="#76F8D7" stroke-opacity="0.45" stroke-width="2.5"/>
 
-  <!-- M3E Clover / Scallop Shape -->
-  <g transform="translate(1035, 250) rotate(12)">
-    <rect x="-56" y="-56" width="112" height="112" rx="38" fill="url(#shapeGrad1)" stroke="#6CDAB7" stroke-opacity="0.25" stroke-width="2"/>
-    <rect x="-56" y="-56" width="112" height="112" rx="38" transform="rotate(45)" fill="url(#shapeGrad2)" stroke="#43E6A0" stroke-opacity="0.22" stroke-width="2"/>
+    <!-- M3E Pill -->
+    <rect x="920" y="38" width="210" height="72" rx="36" transform="rotate(16 1025 74)" fill="url(#shapeGrad2)" stroke="#56FFB2" stroke-opacity="0.45" stroke-width="2.5"/>
+
+    <!-- M3E Clover / Scallop Shape -->
+    <g transform="translate(1035, 250) rotate(12)">
+      <rect x="-56" y="-56" width="112" height="112" rx="38" fill="url(#shapeGrad1)" stroke="#76F8D7" stroke-opacity="0.42" stroke-width="2.5"/>
+      <rect x="-56" y="-56" width="112" height="112" rx="38" transform="rotate(45)" fill="url(#shapeGrad2)" stroke="#43E6A0" stroke-opacity="0.38" stroke-width="2.5"/>
+    </g>
+
+    <!-- M3E Soft Capsule Bottom Left -->
+    <rect x="115" y="242" width="165" height="58" rx="29" transform="rotate(-8 197 271)" fill="url(#shapeGrad2)" stroke="#76F8D7" stroke-opacity="0.40" stroke-width="2.5"/>
+
+    <!-- M3E Circle & Dot Accents -->
+    <circle cx="290" cy="76" r="24" fill="#76F8D7" fill-opacity="0.22" stroke="#76F8D7" stroke-opacity="0.50" stroke-width="2"/>
+    <circle cx="885" cy="278" r="18" fill="#43E6A0" fill-opacity="0.24" stroke="#43E6A0" stroke-opacity="0.52" stroke-width="2"/>
+    <circle cx="340" cy="285" r="8" fill="#76F8D7" fill-opacity="0.65"/>
+    <circle cx="855" cy="82" r="7" fill="#43E6A0" fill-opacity="0.65"/>
+
+    <!-- M3E Wavy Divider Accent -->
+    <path d="M 420 268 Q 450 254 480 268 T 540 268 T 600 268 T 660 268 T 720 268 T 780 268" fill="none" stroke="#76F8D7" stroke-opacity="0.55" stroke-width="3.5" stroke-linecap="round"/>
+
+    <!-- Border -->
+    <rect x="1.5" y="1.5" width="1197" height="357" rx="35" fill="none" stroke="#76F8D7" stroke-opacity="0.35" stroke-width="2.5"/>
+
+    <!-- Title & Subtitle -->
+    <text x="600" y="168" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="72" font-weight="800" fill="#F0FFF9" letter-spacing="-1">🌿 Mintgram</text>
+    <text x="600" y="218" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="23" font-weight="500" fill="#A6FFE0" letter-spacing="0.3">Material 3 Expressive Telegram Client for Android</text>
   </g>
-
-  <!-- M3E Soft Capsule Bottom Left -->
-  <rect x="115" y="242" width="165" height="58" rx="29" transform="rotate(-8 197 271)" fill="url(#shapeGrad2)" stroke="#6CDAB7" stroke-opacity="0.24" stroke-width="2"/>
-
-  <!-- M3E Circle & Dot Accents -->
-  <circle cx="290" cy="76" r="24" fill="#6CDAB7" fill-opacity="0.14" stroke="#6CDAB7" stroke-opacity="0.32" stroke-width="1.5"/>
-  <circle cx="885" cy="278" r="18" fill="#43E6A0" fill-opacity="0.16" stroke="#43E6A0" stroke-opacity="0.35" stroke-width="1.5"/>
-  <circle cx="340" cy="285" r="8" fill="#6CDAB7" fill-opacity="0.45"/>
-  <circle cx="855" cy="82" r="7" fill="#43E6A0" fill-opacity="0.45"/>
-
-  <!-- M3E Wavy Divider Accent -->
-  <path d="M 420 268 Q 450 254 480 268 T 540 268 T 600 268 T 660 268 T 720 268 T 780 268" fill="none" stroke="#6CDAB7" stroke-opacity="0.38" stroke-width="3" stroke-linecap="round"/>
-
-  <!-- Border -->
-  <rect x="1" y="1" width="1198" height="358" rx="35" fill="none" stroke="#6CDAB7" stroke-opacity="0.20" stroke-width="2"/>
-
-  <!-- Title & Subtitle -->
-  <text x="600" y="168" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="72" font-weight="800" fill="#E9FFF7" letter-spacing="-1">🌿 Mintgram</text>
-  <text x="600" y="218" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="23" font-weight="500" fill="#9EEAD0" letter-spacing="0.3">Material 3 Expressive Telegram Client for Android</text>
 </svg>
