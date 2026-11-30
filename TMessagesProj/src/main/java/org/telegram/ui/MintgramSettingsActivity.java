@@ -967,24 +967,97 @@ public class MintgramSettingsActivity extends BaseFragment {
                 header.addView(pill, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
                 box.addView(header, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-                org.telegram.ui.Components.SeekBarView seek = new org.telegram.ui.Components.SeekBarView(context);
-                seek.setReportChanges(true);
-                int curMin = Math.max(0, Math.min(120, MintgramConfig.updateCheckIntervalMinutes));
-                seek.setProgress(curMin / 120f);
+                final int curMin = Math.max(0, Math.min(120, MintgramConfig.updateCheckIntervalMinutes));
                 pill.setText(curMin <= 0 ? "Выкл" : (curMin >= 60 ? (curMin / 60) + " ч " + (curMin % 60 > 0 ? (curMin % 60) + " м" : "") : curMin + " мин").trim());
-                seek.setDelegate(new org.telegram.ui.Components.SeekBarView.SeekBarViewDelegate() {
-                    @Override
-                    public void onSeekBarDrag(boolean stop, float progress) {
-                        int mins = Math.round(progress * 120f);
-                        pill.setText(mins <= 0 ? "Выкл" : (mins >= 60 ? (mins / 60) + " ч " + (mins % 60 > 0 ? (mins % 60) + " м" : "") : mins + " мин").trim());
-                        if (stop) {
-                            MintgramConfig.setUpdateIntervalMinutes(mins);
-                        }
+
+                final int accentColor = accent;
+                View m3Slider = new View(context) {
+                    float progress = curMin / 120f;
+                    boolean dragging = false;
+                    final android.graphics.Paint pActive = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                    final android.graphics.Paint pTrack = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                    final android.graphics.Paint pThumb = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                    final android.graphics.RectF rect = new android.graphics.RectF();
+
+                    {
+                        pActive.setColor(accentColor);
+                        pTrack.setColor(Theme.multAlpha(accentColor, 0.22f));
+                        pThumb.setColor(accentColor);
                     }
+
                     @Override
-                    public void onSeekBarPressed(boolean pressed) {}
-                });
-                box.addView(seek, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 38, 0, 4, 0, 0));
+                    protected void onDraw(android.graphics.Canvas canvas) {
+                        float w = getWidth();
+                        float h = getHeight();
+                        if (w <= 0 || h <= 0) return;
+                        float padX = AndroidUtilities.dp(8);
+                        float cy = h * 0.5f;
+                        float trackH = AndroidUtilities.dp(16);
+                        float halfT = trackH * 0.5f;
+                        float usable = Math.max(1f, w - padX * 2f);
+                        float thumbX = padX + usable * progress;
+                        float gap = AndroidUtilities.dp(6);
+                        float thumbW = AndroidUtilities.dp(dragging ? 3 : 4);
+                        float thumbH = AndroidUtilities.dp(dragging ? 44 : 40);
+
+                        float activeRight = Math.max(padX, thumbX - thumbW * 0.5f - gap);
+                        if (activeRight > padX + AndroidUtilities.dp(4)) {
+                            rect.set(padX, cy - halfT, activeRight, cy + halfT);
+                            canvas.drawRoundRect(rect, halfT, halfT, pActive);
+                        }
+
+                        float inactiveLeft = Math.min(w - padX, thumbX + thumbW * 0.5f + gap);
+                        if (w - padX - inactiveLeft > AndroidUtilities.dp(4)) {
+                            rect.set(inactiveLeft, cy - halfT, w - padX, cy + halfT);
+                            canvas.drawRoundRect(rect, halfT, halfT, pTrack);
+                        }
+
+                        if (progress < 0.96f) {
+                            canvas.drawCircle(w - padX - halfT, cy, AndroidUtilities.dp(2.2f), pActive);
+                        }
+
+                        rect.set(thumbX - thumbW * 0.5f, cy - thumbH * 0.5f, thumbX + thumbW * 0.5f, cy + thumbH * 0.5f);
+                        canvas.drawRoundRect(rect, thumbW * 0.5f, thumbW * 0.5f, pThumb);
+                    }
+
+                    @Override
+                    public boolean onTouchEvent(android.view.MotionEvent e) {
+                        float padX = AndroidUtilities.dp(8);
+                        float usable = Math.max(1f, getWidth() - padX * 2f);
+                        int action = e.getActionMasked();
+                        if (action == android.view.MotionEvent.ACTION_DOWN) {
+                            dragging = true;
+                            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                            progress = Math.max(0f, Math.min(1f, (e.getX() - padX) / usable));
+                            int mins = Math.round(progress * 120f);
+                            pill.setText(mins <= 0 ? "Выкл" : (mins >= 60 ? (mins / 60) + " ч " + (mins % 60 > 0 ? (mins % 60) + " м" : "") : mins + " мин").trim());
+                            invalidate();
+                            return true;
+                        } else if (action == android.view.MotionEvent.ACTION_MOVE && dragging) {
+                            float next = Math.max(0f, Math.min(1f, (e.getX() - padX) / usable));
+                            int prevMins = Math.round(progress * 120f);
+                            progress = next;
+                            int mins = Math.round(progress * 120f);
+                            if (mins != prevMins) {
+                                AndroidUtilities.vibrateCursor(this);
+                            }
+                            pill.setText(mins <= 0 ? "Выкл" : (mins >= 60 ? (mins / 60) + " ч " + (mins % 60 > 0 ? (mins % 60) + " м" : "") : mins + " мин").trim());
+                            invalidate();
+                            return true;
+                        } else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
+                            if (dragging) {
+                                dragging = false;
+                                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+                                int mins = Math.round(progress * 120f);
+                                MintgramConfig.setUpdateIntervalMinutes(mins);
+                                invalidate();
+                            }
+                            return true;
+                        }
+                        return super.onTouchEvent(e);
+                    }
+                };
+                box.addView(m3Slider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 0, 6, 0, 0));
                 view = box;
             } else {
                 view = new ShadowSectionCell(context);
