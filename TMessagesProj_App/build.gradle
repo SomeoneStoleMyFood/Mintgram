@@ -145,7 +145,8 @@ android {
         }
         afat {
             ndk {
-                abiFilters "armeabi-v7a", "arm64-v8a"
+                def isLiteBuild = Boolean.parseBoolean(project.findProperty("LITE_BUILD") ?: "false")
+                abiFilters(*(isLiteBuild ? ["arm64-v8a"] : ["armeabi-v7a", "arm64-v8a"]))
             }
             sourceSets.debug {
                 manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'

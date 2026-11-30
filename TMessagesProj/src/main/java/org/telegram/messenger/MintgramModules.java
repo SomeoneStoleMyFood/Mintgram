@@ -29,8 +29,11 @@ public class MintgramModules {
 
     public static final String ID_SHIZUKU = "shizuku_cmds";
     public static final String ID_LINUX = "linux_cli";
+    public static final String ID_PLUGINS = "plugins_system";
     public static final String ID_PY_EXTRAS = "py_extras";
     public static final String ID_M3E_THEMES = "m3e_themes";
+
+    private static final String GITHUB_PYTHON_RAW = "https://raw.githubusercontent.com/SomeoneStoleMyFood/Mintgram/main/TMessagesProj/src/main/python/";
 
     private static final String BUSYBOX_ARM64_URL = "https://raw.githubusercontent.com/EXALAB/Busybox-static/main/busybox_arm64";
     private static final String BUSYBOX_ARM32_URL = "https://raw.githubusercontent.com/EXALAB/Busybox-static/main/busybox_arm";
@@ -60,21 +63,32 @@ public class MintgramModules {
             File bb = getBusyboxFile();
             return bb.exists() && bb.length() > 100_000L;
         }
+        if (ID_PLUGINS.equals(id)) {
+            return prefs().getBoolean("installed_" + id, true);
+        }
         return prefs().getBoolean("installed_" + id, false);
     }
 
     public static boolean isEnabled(String id) {
+        if (ID_PLUGINS.equals(id)) {
+            MintgramConfig.ensureLoaded();
+            return isInstalled(id) && MintgramConfig.pluginsSystemEnabled;
+        }
         return isInstalled(id) && prefs().getBoolean("enabled_" + id, true);
     }
 
     public static void setEnabled(String id, boolean enabled) {
         prefs().edit().putBoolean("enabled_" + id, enabled).apply();
+        if (ID_PLUGINS.equals(id)) {
+            MintgramPlugins.setPluginsSystemEnabled(enabled);
+        }
     }
 
     public static String getModuleTitle(String id) {
         switch (id) {
             case ID_SHIZUKU: return "Shizuku & ADB Команды";
             case ID_LINUX: return "Ядро Linux & BusyBox CLI";
+            case ID_PLUGINS: return "Система Python-плагинов";
             case ID_PY_EXTRAS: return "Расширенные Python-утилиты";
             case ID_M3E_THEMES: return "Пак M3E Тем и акцентов";
             default: return id;
@@ -85,6 +99,7 @@ public class MintgramModules {
         switch (id) {
             case ID_SHIZUKU: return "Команды .adb, .sh, .ping, .info и доступ к ADB Shell через Shizuku.";
             case ID_LINUX: return "Скачивает статический BusyBox (ARM64/ARMv7) + команды .linux, .lx <cmd>, .neofetch и чтение ядра /proc.";
+            case ID_PLUGINS: return "Движок .plugin и обновление Python API модулей с GitHub. При отключении экономит ОЗУ и ускоряет старт.";
             case ID_PY_EXTRAS: return "Дополнительные Python-хелперы (сеть, парсинг, авто-задачи) для плагинов.";
             case ID_M3E_THEMES: return "Дополнительные цветовые схемы Material 3 Expressive (Мята, Эмеральд, Океан).";
             default: return "";
@@ -95,7 +110,7 @@ public class MintgramModules {
         if (activity == null || activity.isFinishing()) {
             return;
         }
-        final String[] ids = {ID_LINUX, ID_SHIZUKU, ID_PY_EXTRAS, ID_M3E_THEMES};
+        final String[] ids = {ID_LINUX, ID_SHIZUKU, ID_PLUGINS, ID_PY_EXTRAS, ID_M3E_THEMES};
         final CharSequence[] items = new CharSequence[ids.length];
         for (int i = 0; i < ids.length; i++) {
             String id = ids[i];
@@ -205,6 +220,28 @@ public class MintgramModules {
                         c.disconnect();
                     }
                     out.setExecutable(true, false);
+                } else if (ID_PLUGINS.equals(id)) {
+                    String[] pyFiles = {"base_plugin.py", "hook_utils.py", "client_utils.py", "android_utils.py", "file_utils.py", "shizuku_utils.py", "theme_utils.py", "ui/alert.py", "ui/bulletin.py", "ui/settings.py"};
+                    File pyDir = new File(ApplicationLoader.getFilesDirFixed(), "mintgram_plugins/api");
+                    for (int i = 0; i < pyFiles.length; i++) {
+                        String rel = pyFiles[i];
+                        File dst = new File(pyDir, rel);
+                        if (dst.getParentFile() != null && !dst.getParentFile().exists()) dst.getParentFile().mkdirs();
+                        HttpURLConnection c = (HttpURLConnection) new URL(GITHUB_PYTHON_RAW + rel).openConnection();
+                        c.setConnectTimeout(10000);
+                        c.setReadTimeout(15000);
+                        if (c.getResponseCode() == 200) {
+                            try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(dst)) {
+                                byte[] b = new byte[8192];
+                                int len;
+                                while ((len = is.read(b)) != -1) fos.write(b, 0, len);
+                            }
+                        }
+                        c.disconnect();
+                        int pct = ((i + 1) * 100) / pyFiles.length;
+                        AndroidUtilities.runOnUIThread(() -> pb.setProgress(pct));
+                    }
+                    MintgramPlugins.setPluginsSystemEnabled(true);
                 } else if (ID_PY_EXTRAS.equals(id)) {
                     File pyDir = new File(ApplicationLoader.getFilesDirFixed(), "mintgram_plugins");
                     if (!pyDir.exists()) pyDir.mkdirs();

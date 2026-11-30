@@ -1,8 +1,12 @@
 import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform
 
+def isLiteBuild = Boolean.parseBoolean(project.findProperty("LITE_BUILD") ?: "false")
+
 apply plugin: 'com.android.library'
 apply plugin: 'org.telegram.build-plugin'
-apply plugin: 'com.chaquo.python'
+if (!isLiteBuild) {
+    apply plugin: 'com.chaquo.python'
+}
 apply plugin: 'idea'
 
 idea {
@@ -60,8 +64,10 @@ dependencies {
     implementation 'androidx.car.app:app:1.4.0'
     implementation 'androidx.car.app:app-projected:1.4.0'
     implementation 'org.nanohttpd:nanohttpd:2.3.1'
-    implementation 'top.canyie.pine:core:0.3.0'
-    implementation 'top.canyie.pine:xposed:0.2.0'
+    if (!isLiteBuild) {
+        implementation 'top.canyie.pine:core:0.3.0'
+        implementation 'top.canyie.pine:xposed:0.2.0'
+    }
 
     compileOnly 'org.checkerframework:checker-qual:2.5.2'
     compileOnly 'org.checkerframework:checker-compat-qual:2.5.0'
@@ -158,7 +164,7 @@ android {
         multiDexEnabled true
 
         ndk {
-            abiFilters "armeabi-v7a", "arm64-v8a"
+            abiFilters(*(isLiteBuild ? ["arm64-v8a"] : ["armeabi-v7a", "arm64-v8a"]))
         }
 
         def localProps = new Properties()
@@ -168,6 +174,7 @@ android {
         }
         buildConfigField "int", "APP_ID", localProps.getProperty("APP_ID", "4")
         buildConfigField "String", "APP_HASH", "\"" + localProps.getProperty("APP_HASH", "014b35b6184100b085b0d0572f9b5103") + "\""
+        buildConfigField "boolean", "LITE_VERSION", isLiteBuild ? "true" : "false"
 
         externalNativeBuild {
             cmake {
@@ -185,7 +192,7 @@ android {
             multiDexEnabled true
 
         ndk {
-            abiFilters "armeabi-v7a", "arm64-v8a"
+            abiFilters(*(isLiteBuild ? ["arm64-v8a"] : ["armeabi-v7a", "arm64-v8a"]))
         }
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
@@ -202,7 +209,7 @@ android {
             multiDexEnabled true
 
         ndk {
-            abiFilters "armeabi-v7a", "arm64-v8a"
+            abiFilters(*(isLiteBuild ? ["arm64-v8a"] : ["armeabi-v7a", "arm64-v8a"]))
         }
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
@@ -219,7 +226,7 @@ android {
             multiDexEnabled true
 
         ndk {
-            abiFilters "armeabi-v7a", "arm64-v8a"
+            abiFilters(*(isLiteBuild ? ["arm64-v8a"] : ["armeabi-v7a", "arm64-v8a"]))
         }
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
@@ -236,7 +243,7 @@ android {
             multiDexEnabled true
 
         ndk {
-            abiFilters "armeabi-v7a", "arm64-v8a"
+            abiFilters(*(isLiteBuild ? ["arm64-v8a"] : ["armeabi-v7a", "arm64-v8a"]))
         }
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
@@ -253,7 +260,7 @@ android {
             multiDexEnabled true
 
         ndk {
-            abiFilters "armeabi-v7a", "arm64-v8a"
+            abiFilters(*(isLiteBuild ? ["arm64-v8a"] : ["armeabi-v7a", "arm64-v8a"]))
         }
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
@@ -270,7 +277,7 @@ android {
             multiDexEnabled true
 
         ndk {
-            abiFilters "armeabi-v7a", "arm64-v8a"
+            abiFilters(*(isLiteBuild ? ["arm64-v8a"] : ["armeabi-v7a", "arm64-v8a"]))
         }
             ndk.debugSymbolLevel = 'NONE'
             buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
@@ -279,6 +286,17 @@ android {
             buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "false"
             buildConfigField "boolean", "BUNDLE", "false"
             buildConfigField "int", "VERSION_NUM", "7"
+        }
+    }
+
+    if (isLiteBuild) {
+        sourceSets {
+            main {
+                java {
+                    exclude 'org/telegram/messenger/MintgramPlugins.java'
+                    srcDir 'src/lite/java'
+                }
+            }
         }
     }
 
