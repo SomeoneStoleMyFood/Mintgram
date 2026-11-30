@@ -206,6 +206,13 @@ public class MintgramPlugins {
         try {
             top.canyie.pine.PineConfig.debug = false;
             top.canyie.pine.PineConfig.debuggable = false;
+            top.canyie.pine.PineConfig.disableHiddenApiPolicy = true;
+            top.canyie.pine.PineConfig.disableHiddenApiPolicyForPlatformDomain = true;
+            try {
+                top.canyie.pine.Pine.disableJitInline();
+                top.canyie.pine.Pine.setHookMode(top.canyie.pine.Pine.HookMode.REPLACEMENT);
+            } catch (Throwable ignore) {
+            }
             if (!Python.isStarted()) {
                 Python.start(new AndroidPlatform(ApplicationLoader.applicationContext));
             }
