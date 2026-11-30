@@ -15575,7 +15575,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
                 return LocaleController.formatPmEditedDate(editDate);
             }
-            return getString(R.string.EditedMessage) + " " + LocaleController.getInstance().getFormatterDay().format((long) (message.messageOwner.date) * 1000);
+            String editedLabel = !TextUtils.isEmpty(org.telegram.messenger.MintgramConfig.editedMessageEmoji)
+                    ? org.telegram.messenger.MintgramConfig.editedMessageEmoji
+                    : getString(R.string.EditedMessage);
+            return editedLabel + " " + LocaleController.getInstance().getFormatterDay().format((long) (message.messageOwner.date) * 1000);
         } else if (current.isSaved && current.messageOwner.fwd_from != null && (current.messageOwner.fwd_from.date != 0 || current.messageOwner.fwd_from.saved_date != 0)
                 // A widget keeps its time alone in Saved Messages: the pill over its corner stays short.
                 && !(MessageObject.getMedia(current.messageOwner) instanceof TLRPC.TL_messageMediaWidget)) {
@@ -15673,7 +15676,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentTimeString = timeString;
             }
             if (currentMessageObject != null && (org.telegram.messenger.MintgramConfig.isMessageDeleted(0, currentMessageObject.getId()) || org.telegram.messenger.MintgramConfig.isMessageDeleted(currentMessageObject.getDialogId(), currentMessageObject.getId()))) {
-                currentTimeString = TextUtils.concat("🗑 ", currentTimeString);
+                String delEmoji = TextUtils.isEmpty(org.telegram.messenger.MintgramConfig.deletedMessageEmoji) ? "🗑" : org.telegram.messenger.MintgramConfig.deletedMessageEmoji;
+                currentTimeString = TextUtils.concat(delEmoji + " ", currentTimeString);
             }
         }
         if (currentMessageObject.isStakedDice()) {
@@ -17356,6 +17360,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
 
         final int restore = canvas.getSaveCount();
+        final boolean isMintDeleted = currentMessageObject != null && (org.telegram.messenger.MintgramConfig.isMessageDeleted(0, currentMessageObject.getId()) || org.telegram.messenger.MintgramConfig.isMessageDeleted(currentMessageObject.getDialogId(), currentMessageObject.getId()));
+        if (isMintDeleted && org.telegram.messenger.MintgramConfig.deletedMessageAlpha < 100) {
+            int delAlpha = Math.max(38, Math.min(255, Math.round(255f * (org.telegram.messenger.MintgramConfig.deletedMessageAlpha / 100f))));
+            canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), delAlpha);
+        }
         int restoreToSponosoredAlpha = -1;
         if (sponosoredAlpha != 255) {
             restoreToSponosoredAlpha = canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), sponosoredAlpha);
@@ -17567,6 +17576,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         if (restoreToSponosoredAlpha != -1) {
             canvas.restoreToCount(restoreToSponosoredAlpha);
+        }
+        if (isMintDeleted && org.telegram.messenger.MintgramConfig.deletedMessageDim) {
+            Paint dimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            dimPaint.setColor(0x36000000);
+            if (!backgroundBounds.isEmpty()) {
+                canvas.drawRoundRect(backgroundBounds.left, backgroundBounds.top, backgroundBounds.right, backgroundBounds.bottom, dp(12), dp(12), dimPaint);
+            } else {
+                canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), dimPaint);
+            }
         }
 
         canvas.restoreToCount(restore);

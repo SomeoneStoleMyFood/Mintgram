@@ -6565,39 +6565,64 @@ public class AndroidUtilities {
         return null;
     }
 
+    private static long lastHapticTime = 0L;
+
+    private static boolean canHapticNow() {
+        if (MintgramConfig.disableVibration) {
+            return false;
+        }
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastHapticTime < 35L) {
+            return false;
+        }
+        lastHapticTime = now;
+        return true;
+    }
+
     public static void vibrateCursor(View view) {
+        if (!canHapticNow()) return;
         try {
             if (view == null || view.getContext() == null) return;
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-            if (!((Vibrator) view.getContext().getSystemService(Context.VIBRATOR_SERVICE)).hasAmplitudeControl()) return;
-            view.performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                view.performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+            } else {
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+            }
         } catch (Exception ignore) {}
     }
 
     public static void vibrate(View view) {
+        if (!canHapticNow()) return;
         try {
-            if (view == null || view.getContext() == null) return;
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-            if (!((Vibrator) view.getContext().getSystemService(Context.VIBRATOR_SERVICE)).hasAmplitudeControl()) return;
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+            if (view != null) {
+                if (view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)) {
+                    return;
+                }
+            }
+            Context ctx = view != null ? view.getContext() : ApplicationLoader.applicationContext;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && ctx != null) {
+                Vibrator v = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+                if (v != null && v.hasVibrator()) {
+                    v.vibrate(android.os.VibrationEffect.createOneShot(10, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                }
+            }
         } catch (Exception ignore) {}
     }
 
     public static void vibrateClick(View view) {
-        if (MintgramConfig.disableVibration) {
+        if (!canHapticNow()) {
             return;
         }
         try {
+            if (view != null && view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING | HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING)) {
+                return;
+            }
             Context ctx = view != null ? view.getContext() : ApplicationLoader.applicationContext;
             if (Build.VERSION.SDK_INT >= 29 && ctx != null) {
                 Vibrator v = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
                 if (v != null && v.hasVibrator()) {
                     v.vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_TICK));
-                    return;
                 }
-            }
-            if (view != null) {
-                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
             }
         } catch (Exception ignore) {}
     }

@@ -2,9 +2,9 @@
 
 <img src="mintgram_icon.png" alt="Mintgram" width="110" height="110" />
 
-# Mintgram
+# 🌿 Mintgram ![Mint](https://img.shields.io/badge/Mint-Fresh%20Edition-00C896?style=flat-square)
 
-**Material 3 Expressive Telegram Client for Android**
+**Material 3 Expressive & Mint-Powered Telegram Client for Android**
 
 [![GitHub Stars](https://img.shields.io/github/stars/SomeoneStoleMyFood/Mintgram?style=for-the-badge&logo=github&color=006C51)](https://github.com/SomeoneStoleMyFood/Mintgram/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/SomeoneStoleMyFood/Mintgram?style=for-the-badge&logo=github&color=4C635A)](https://github.com/SomeoneStoleMyFood/Mintgram/network/members)
@@ -13,65 +13,36 @@
 [![License](https://img.shields.io/github/license/SomeoneStoleMyFood/Mintgram?style=for-the-badge&color=00513C)](LICENSE)
 
 ![Platform](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%2B)-3DDC84?style=flat-square&logo=android&logoColor=white)
-![Design](https://img.shields.io/badge/Design-Material%203%20Expressive-6750A4?style=flat-square&logo=materialdesign&logoColor=white)
+![Design](https://img.shields.io/badge/Design-Material%203%20Expressive-006B58?style=flat-square&logo=materialdesign&logoColor=white)
 ![Package](https://img.shields.io/badge/Package-com.somek.mintgram-006C51?style=flat-square)
 
 </div>
 
 ---
 
-## Features
+## 🌿 Material 3 Expressive & Mint Aesthetic
 
-| Category | What's Included |
-| :--- | :--- |
-| **Material You & AMOLED** | Dynamic wallpaper-based **Material You** (Light & Dark) + pure `#000000` **AMOLED** theme + Classic Telegram Blue |
-| **Material 3 Expressive UI** | Segmented chat & search cards, tonal floating pill bottom bar, circular `56dp` FABs, M3 switches, `24dp` dialogs & bottom sheets with drag handle, wavy progress indicators, morphing pull-to-refresh |
-| **Ghost Mode** | Block read receipts, hide typing/recording status, stay offline, and avoid marking stories as viewed |
-| **Deleted Messages** | Keep deleted messages locally in chats & channels with a `🗑` indicator |
-| **Mintgram Badges** | Remote JSON user badges rendered next to names with a **3D rotating badge BottomSheet** on tap |
-| **Customization** | Hide phone number, hide stories, show seconds in message time, hide keyboard on scroll, disable swipe to next channel, double-tap to reply, show user ID in profile |
-| **Plugins** | Import `.plugin` files with exteraGram-style metadata (`__id__`, `__name__`, `__description__`, `__author__`, `__version__`) + outgoing message command/replace hooks |
+- **Built-in Light & Dark Mint Themes**: One-tap M3E mint tonal palettes (`#006B58` / `#6CDAB7`) with squircle & pill surfaces.
+- **Expressive Motion & Crisp Haptics**: Overshoot spring animations on cards and debounced, crackle-free haptic feedback.
+- **Total Visual Control**: Custom avatar corner radius (`0%`–`50%`), bubble radius, custom chat list title, and profile photo banners.
 
----
+## 👻 Ghost Mode, Anti-Delete & Edit History
 
-## Mintgram Badges (`bdgs.json`)
+- **Ghost Deleted Messages**: Keep deleted messages in chats & channels with customizable **opacity**, **dimming overlay**, and **custom emoji** instead of the default trash icon.
+- **Interactive Edit History**: Customize the edited message emoji and **tap any edited message timestamp** to inspect every previous version.
+- **Full Stealth**: Block read receipts, hide typing/recording status, stay offline, and view stories anonymously.
 
-Badges are fetched from [`bdgs.json`](https://raw.githubusercontent.com/SomeoneStoleMyFood/Mintgram/refs/heads/main/bdgs.json) and refreshed automatically when opening profiles or pulling down on a profile header.
+## ⚡ Telegram-Group Sync & Shizuku Commands
 
-<details>
-<summary><b>JSON Schema Example</b></summary>
+- **Telegram-Group Sync**: Point Mintgram to any Telegram group to automatically sync Rich Presence & profile banners across users with zero third-party servers.
+- **Built-in Chat & Shizuku Commands**:
+  - `.ping` — Live Telegram DC latency check
+  - `.info` — Device model, Android SDK, RAM, battery, and Shizuku status
+  - `.adb <cmd>` / `.sh <cmd>` — Execute shell/ADB commands directly via **Shizuku**
 
-```json
-[
-  {
-    "Name": "Creator",
-    "Description": "Создатель Mintgram",
-    "Owner": "someonestolemyfood",
-    "Image": "https://example.com/badge.png"
-  }
-]
-```
+## 🧩 Supercharged Python + Pine Plugin Engine
 
-- **`Name`**: Badge title shown in the 3D BottomSheet
-- **`Description`**: Supporting text shown below the title
-- **`Owner`**: Username (with or without `@`) or numeric Telegram User ID
-- **`Image`**: Direct image URL (rendered circularly with `6dp` spacing when multiple badges exist)
-
-</details>
-
----
-
-## Built-in Plugin Commands
-
-| Command | Output |
-| :--- | :--- |
-| `.shrug` | `¯\_(ツ)_/¯` |
-| `.lenny` | `( ͡° ͜ʖ ͡°)` |
-| `.tableflip` | `(╯°□°）╯︵ ┻━┻` |
-| `.unflip` | `┬─┬ノ( º _ ºノ)` |
-| `.reverse <text>` | Reverses `<text>` |
-| `.mock <text>` | `mOcKiNg TeXt` |
-| `.owo <text>` | `UwU`-styled `<text>` |
+Run `.plugin` scripts with full **exteraGram API compatibility** plus runtime Java/Dalvik hooking (`hook_utils`, `replace_method`, `find_and_hook_constructor`, `load_dex`, `shizuku_utils`, `theme_utils`, `ui.alert`, `ui.bulletin`, `file_utils`, `client_utils`).
 
 ---
 

@@ -53,6 +53,15 @@ public class MintgramConfig {
     public static boolean hideGiftButton;
     public static boolean hideChannelShareButton;
     public static boolean confirmLinks;
+    public static int deletedMessageAlpha = 55;
+    public static boolean deletedMessageDim = true;
+    public static String deletedMessageEmoji = "🗑";
+    public static String editedMessageEmoji = "";
+    public static boolean expressiveAnimations = true;
+    public static boolean mintThemeEnabled;
+    public static boolean chatCommandsEnabled = true;
+    public static String syncGroupUsername = "";
+    public static boolean autoSyncEnabled;
 
     public static boolean richPresenceEnabled;
     public static boolean richPresenceMusic;
@@ -141,6 +150,15 @@ public class MintgramConfig {
             hideGiftButton = p.getBoolean("hideGiftButton", false);
             hideChannelShareButton = p.getBoolean("hideChannelShareButton", false);
             confirmLinks = p.getBoolean("confirmLinks", false);
+            deletedMessageAlpha = p.getInt("deletedMessageAlpha", 55);
+            deletedMessageDim = p.getBoolean("deletedMessageDim", true);
+            deletedMessageEmoji = p.getString("deletedMessageEmoji", "🗑");
+            editedMessageEmoji = p.getString("editedMessageEmoji", "");
+            expressiveAnimations = p.getBoolean("expressiveAnimations", true);
+            mintThemeEnabled = p.getBoolean("mintThemeEnabled", false);
+            chatCommandsEnabled = p.getBoolean("chatCommandsEnabled", true);
+            syncGroupUsername = p.getString("syncGroupUsername", "");
+            autoSyncEnabled = p.getBoolean("autoSyncEnabled", false);
 
             richPresenceEnabled = p.getBoolean("richPresenceEnabled", true);
             richPresenceMusic = p.getBoolean("richPresenceMusic", true);
@@ -210,6 +228,11 @@ public class MintgramConfig {
             case "hideGiftButton": hideGiftButton = val; break;
             case "hideChannelShareButton": hideChannelShareButton = val; break;
             case "confirmLinks": confirmLinks = val; break;
+            case "deletedMessageDim": deletedMessageDim = val; break;
+            case "expressiveAnimations": expressiveAnimations = val; break;
+            case "mintThemeEnabled": mintThemeEnabled = val; break;
+            case "chatCommandsEnabled": chatCommandsEnabled = val; break;
+            case "autoSyncEnabled": autoSyncEnabled = val; break;
             case "richPresenceEnabled": richPresenceEnabled = val; break;
             case "richPresenceMusic": richPresenceMusic = val; break;
             case "richPresenceSyncBio": richPresenceSyncBio = val; break;
@@ -249,7 +272,18 @@ public class MintgramConfig {
             richPresenceIconPath = safe;
         } else if ("customAppTitle".equals(key)) {
             customAppTitle = safe;
+        } else if ("deletedMessageEmoji".equals(key)) {
+            deletedMessageEmoji = safe.isEmpty() ? "🗑" : safe;
+        } else if ("editedMessageEmoji".equals(key)) {
+            editedMessageEmoji = safe;
+        } else if ("syncGroupUsername".equals(key)) {
+            syncGroupUsername = safe.trim();
         }
+    }
+
+    public static void setDeletedMessageAlpha(int pct) {
+        deletedMessageAlpha = Math.max(15, Math.min(100, pct));
+        edit().putInt("deletedMessageAlpha", deletedMessageAlpha).apply();
     }
 
     public static String getAppTitle() {

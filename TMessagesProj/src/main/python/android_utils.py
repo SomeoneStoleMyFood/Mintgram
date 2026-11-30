@@ -85,6 +85,61 @@ def vibrate(duration=50):
         pass
 
 
+def get_context():
+    return ApplicationLoader.applicationContext
+
+
+def get_activity():
+    try:
+        LaunchActivity = jclass("org.telegram.ui.LaunchActivity")
+        frag = LaunchActivity.getSafeLastFragment()
+        return frag.getParentActivity() if frag is not None else None
+    except Exception:
+        return None
+
+
+def get_package_name():
+    try:
+        return str(ApplicationLoader.applicationContext.getPackageName())
+    except Exception:
+        return "com.somek.mintgram"
+
+
+def get_app_version():
+    try:
+        MintgramUpdater = jclass("org.telegram.messenger.MintgramUpdater")
+        return str(MintgramUpdater.CURRENT_TAG)
+    except Exception:
+        return "v15.0.0"
+
+
+def get_device_info():
+    Build = jclass("android.os.Build")
+    return {
+        "manufacturer": str(Build.MANUFACTURER),
+        "model": str(Build.MODEL),
+        "sdk": int(Build.VERSION.SDK_INT),
+        "release": str(Build.VERSION.RELEASE),
+    }
+
+
+def share_text(text, title="Share"):
+    def _share():
+        try:
+            ctx = ApplicationLoader.applicationContext
+            if ctx is not None:
+                Intent = jclass("android.content.Intent")
+                intent = Intent(Intent.ACTION_SEND)
+                intent.setType("text/plain")
+                intent.putExtra(Intent.EXTRA_TEXT, str(text))
+                chooser = Intent.createChooser(intent, str(title))
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ctx.startActivity(chooser)
+        except Exception as e:
+            log(f"share_text error: {e}")
+    run_on_ui_thread(_share)
+
+
 def show_toast(message, long_duration=False):
     def _t():
         try:

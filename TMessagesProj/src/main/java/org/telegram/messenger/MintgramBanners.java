@@ -174,6 +174,7 @@ public class MintgramBanners {
                             uploadedUrl = u;
                             ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                                     .edit().putString("my_banner_url", u).apply();
+                            MintgramSync.publishBanner(UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId(), u);
                         }
                     }
                     conn.disconnect();
@@ -214,8 +215,12 @@ public class MintgramBanners {
             }
         }
         fetchRemoteBannersAsync(targetView != null ? targetView::postInvalidate : null);
+        MintgramSync.syncIfNeeded();
         if (userInfo != null) {
-            String url = REMOTE_BANNERS.get(String.valueOf(userInfo.id));
+            String url = MintgramSync.getSyncedBanner(userInfo.id);
+            if (TextUtils.isEmpty(url)) {
+                url = REMOTE_BANNERS.get(String.valueOf(userInfo.id));
+            }
             if (!TextUtils.isEmpty(url)) {
                 String key = "u_" + userInfo.id;
                 Bitmap cached = MEMORY_CACHE.get(key);

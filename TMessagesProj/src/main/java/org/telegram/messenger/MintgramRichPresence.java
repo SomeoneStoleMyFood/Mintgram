@@ -356,6 +356,7 @@ public class MintgramRichPresence {
         }
 
         wrapper.addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        MintgramTheme.applyExpressiveEntrance(card);
         return wrapper;
     }
 

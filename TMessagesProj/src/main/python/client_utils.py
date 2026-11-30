@@ -134,3 +134,47 @@ def delete_messages(peer, msg_ids, revoke=True):
     else:
         ids_list.add(Integer(int(msg_ids)))
     mc.deleteMessages(ids_list, None, None, int(peer), 0, bool(revoke), 0)
+
+
+def get_current_user():
+    return get_user_config().getCurrentUser()
+
+
+def get_user(user_id):
+    return get_messages_controller().getUser(int(user_id))
+
+
+def get_chat(chat_id):
+    return get_messages_controller().getChat(int(chat_id))
+
+
+def get_dialog(dialog_id):
+    return get_messages_controller().getDialog(int(dialog_id))
+
+
+def join_chat(username, callback=None):
+    req = TLRPC.TL_contacts_resolveUsername()
+    req.username = str(username).lstrip("@")
+    def _on_res(resp, err):
+        if resp is not None and hasattr(resp, "chats") and resp.chats.size() > 0:
+            chat = resp.chats.get(0)
+            join_req = TLRPC.TL_channels_joinChannel()
+            join_req.channel = get_messages_controller().getInputChannel(chat.id)
+            send_request(join_req, callback)
+        elif callback is not None:
+            callback(None, err)
+    return send_request(req, _on_res)
+
+
+def leave_chat(chat_id, callback=None):
+    req = TLRPC.TL_channels_leaveChannel()
+    req.channel = get_messages_controller().getInputChannel(abs(int(chat_id)))
+    return send_request(req, callback)
+
+
+def get_messages_history(peer, limit=20, offset_id=0, callback=None):
+    req = TLRPC.TL_messages_getHistory()
+    req.peer = get_messages_controller().getInputPeer(int(peer))
+    req.limit = int(limit)
+    req.offset_id = int(offset_id)
+    return send_request(req, callback)

@@ -120,6 +120,21 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int atmosphereWeatherInfoRow;
     private int atmosphereDividerRow;
 
+    private int m3eHeaderRow;
+    private int mintThemeLightRow;
+    private int mintThemeDarkRow;
+    private int expressiveAnimationsRow;
+    private int deletedAlphaRow;
+    private int deletedDimRow;
+    private int deletedEmojiRow;
+    private int editedEmojiRow;
+    private int syncGroupRow;
+    private int autoSyncRow;
+    private int syncNowRow;
+    private int chatCommandsRow;
+    private int shizukuPermRow;
+    private int m3eDividerRow;
+
     private int pluginsHeaderRow;
     private int pluginsSystemEnabledRow;
     private int iconPackSelectRow;
@@ -219,6 +234,21 @@ public class MintgramSettingsActivity extends BaseFragment {
         atmosphereWeatherInfoRow = rowCount++;
         atmosphereDividerRow = rowCount++;
 
+        m3eHeaderRow = rowCount++;
+        mintThemeLightRow = rowCount++;
+        mintThemeDarkRow = rowCount++;
+        expressiveAnimationsRow = rowCount++;
+        deletedAlphaRow = rowCount++;
+        deletedDimRow = rowCount++;
+        deletedEmojiRow = rowCount++;
+        editedEmojiRow = rowCount++;
+        syncGroupRow = rowCount++;
+        autoSyncRow = rowCount++;
+        syncNowRow = rowCount++;
+        chatCommandsRow = rowCount++;
+        shizukuPermRow = rowCount++;
+        m3eDividerRow = rowCount++;
+
         pluginsHeaderRow = rowCount++;
         pluginsSystemEnabledRow = rowCount++;
         iconPackSelectRow = rowCount++;
@@ -284,6 +314,62 @@ public class MintgramSettingsActivity extends BaseFragment {
             } else if (position == showSecondsRow) {
                 MintgramConfig.setBool("showSecondsInTime", !MintgramConfig.showSecondsInTime);
                 ((TextCheckCell) view).setChecked(MintgramConfig.showSecondsInTime);
+            } else if (position == mintThemeLightRow) {
+                if (org.telegram.messenger.MintgramTheme.applyMintTheme(context, false)) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Светлая мятная тема применена").show();
+                }
+            } else if (position == mintThemeDarkRow) {
+                if (org.telegram.messenger.MintgramTheme.applyMintTheme(context, true)) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Тёмная мятная тема применена").show();
+                }
+            } else if (position == expressiveAnimationsRow) {
+                MintgramConfig.setBool("expressiveAnimations", !MintgramConfig.expressiveAnimations);
+                ((TextCheckCell) view).setChecked(MintgramConfig.expressiveAnimations);
+            } else if (position == deletedAlphaRow) {
+                final int[] vals = {25, 40, 55, 75, 90, 100};
+                final CharSequence[] labels = {"25% (Сильно прозрачные)", "40%", "55% (По умолчанию)", "75%", "90%", "100% (Без прозрачности)"};
+                new AlertDialog.Builder(context)
+                        .setTitle("Прозрачность удалённых")
+                        .setItems(labels, (d, which) -> {
+                            MintgramConfig.setDeletedMessageAlpha(vals[which]);
+                            listAdapter.notifyItemChanged(deletedAlphaRow);
+                        })
+                        .show();
+            } else if (position == deletedDimRow) {
+                MintgramConfig.setBool("deletedMessageDim", !MintgramConfig.deletedMessageDim);
+                ((TextCheckCell) view).setChecked(MintgramConfig.deletedMessageDim);
+            } else if (position == deletedEmojiRow) {
+                showTextInputDialog("Эмодзи удалённых сообщений", MintgramConfig.deletedMessageEmoji, val -> {
+                    MintgramConfig.setString("deletedMessageEmoji", val);
+                    listAdapter.notifyItemChanged(deletedEmojiRow);
+                });
+            } else if (position == editedEmojiRow) {
+                showTextInputDialog("Эмодзи изменённых (пусто = по умолчанию)", MintgramConfig.editedMessageEmoji, val -> {
+                    MintgramConfig.setString("editedMessageEmoji", val);
+                    listAdapter.notifyItemChanged(editedEmojiRow);
+                });
+            } else if (position == syncGroupRow) {
+                showTextInputDialog("Группа синхронизации (@username или ID)", MintgramConfig.syncGroupUsername, val -> {
+                    MintgramConfig.setString("syncGroupUsername", val);
+                    listAdapter.notifyItemChanged(syncGroupRow);
+                });
+            } else if (position == autoSyncRow) {
+                MintgramConfig.setBool("autoSyncEnabled", !MintgramConfig.autoSyncEnabled);
+                ((TextCheckCell) view).setChecked(MintgramConfig.autoSyncEnabled);
+            } else if (position == syncNowRow) {
+                org.telegram.messenger.MintgramSync.syncNow(() ->
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Синхронизация завершена").show());
+            } else if (position == chatCommandsRow) {
+                MintgramConfig.setBool("chatCommandsEnabled", !MintgramConfig.chatCommandsEnabled);
+                ((TextCheckCell) view).setChecked(MintgramConfig.chatCommandsEnabled);
+            } else if (position == shizukuPermRow) {
+                if (org.telegram.messenger.MintgramShizuku.hasPermission()) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Shizuku уже подключён!").show();
+                } else if (org.telegram.messenger.MintgramShizuku.isAvailable()) {
+                    org.telegram.messenger.MintgramShizuku.requestPermission();
+                } else {
+                    BulletinFactory.of(this).createErrorBulletin("Shizuku не запущен на устройстве").show();
+                }
             } else if (position == squareAvatarsRow) {
                 final int[] pcts = {50, 35, 22, 10, 0};
                 final CharSequence[] labels = {"50% (Круг)", "35% (Squircle)", "22% (Скруглённый)", "10% (Мягкий квадрат)", "0% (Квадрат)"};
@@ -823,11 +909,11 @@ public class MintgramSettingsActivity extends BaseFragment {
 
         @Override
         public int getItemViewType(int position) {
-            if (position == ghostHeaderRow || position == messagesHeaderRow || position == customHeaderRow || position == badgesHeaderRow || position == richPresenceHeaderRow || position == atmosphereHeaderRow || position == pluginsHeaderRow) {
+            if (position == ghostHeaderRow || position == messagesHeaderRow || position == customHeaderRow || position == badgesHeaderRow || position == richPresenceHeaderRow || position == atmosphereHeaderRow || position == m3eHeaderRow || position == pluginsHeaderRow) {
                 return 0;
-            } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow || position == richPresenceDividerRow || position == atmosphereDividerRow) {
+            } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow || position == richPresenceDividerRow || position == atmosphereDividerRow || position == m3eDividerRow) {
                 return 3;
-            } else if (position == customAppTitleRow || position == squareAvatarsRow || position == bubbleRadiusRow || position == profileBannerRow || position == shareMintgramRow || position == mintgramStatsRow || position == panicLockRow || position == refreshBadgesRow || position == autoCheckUpdatesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
+            } else if (position == customAppTitleRow || position == squareAvatarsRow || position == bubbleRadiusRow || position == profileBannerRow || position == shareMintgramRow || position == mintgramStatsRow || position == panicLockRow || position == refreshBadgesRow || position == autoCheckUpdatesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == mintThemeLightRow || position == mintThemeDarkRow || position == deletedAlphaRow || position == deletedEmojiRow || position == editedEmojiRow || position == syncGroupRow || position == syncNowRow || position == shizukuPermRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
                 return 2;
             }
             return 1;
@@ -863,6 +949,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == badgesHeaderRow) cell.setText("Бейджи Mintgram");
                 else if (position == richPresenceHeaderRow) cell.setText("Rich Presence");
                 else if (position == atmosphereHeaderRow) cell.setText("Атмосфера и погода");
+                else if (position == m3eHeaderRow) cell.setText("Мята, M3E, Синхронизация и Команды");
                 else if (position == pluginsHeaderRow) cell.setText("Плагины (exteraGram .plugin)");
             } else if (type == 1) {
                 TextCheckCell cell = (TextCheckCell) holder.itemView;
@@ -902,6 +989,10 @@ public class MintgramSettingsActivity extends BaseFragment {
                 else if (position == hideChannelShareRow) cell.setTextAndCheck("Скрыть кнопку «Поделиться» в каналах", MintgramConfig.hideChannelShareButton, true);
                 else if (position == confirmLinksRow) cell.setTextAndCheck("Подтверждать открытие ссылок", MintgramConfig.confirmLinks, true);
                 else if (position == richPresenceEnabledRow) cell.setTextAndCheck("Показывать Rich Presence в профиле", MintgramConfig.richPresenceEnabled, true);
+                else if (position == expressiveAnimationsRow) cell.setTextAndCheck("Expressive-анимации M3E", MintgramConfig.expressiveAnimations, true);
+                else if (position == deletedDimRow) cell.setTextAndCheck("Затемнять удалённые сообщения", MintgramConfig.deletedMessageDim, true);
+                else if (position == autoSyncRow) cell.setTextAndCheck("Автосинхронизация в группу", MintgramConfig.autoSyncEnabled, true);
+                else if (position == chatCommandsRow) cell.setTextAndCheck("Команды в чате (.ping, .info, .adb)", MintgramConfig.chatCommandsEnabled, true);
                 else if (position == richPresenceMusicRow) cell.setTextAndCheck("Отслеживать музыку", MintgramConfig.richPresenceMusic, true);
                 else if (position == richPresenceSyncBioRow) cell.setTextAndCheck("Транслировать трек в «О себе» (Bio)", MintgramConfig.richPresenceSyncBio, true);
                 else if (position == atmosphereAutoWeatherRow) cell.setTextAndCheck("Атмосфера по погоде (Авто)", org.telegram.messenger.MintgramAtmosphere.isAutoWeather(), true);
@@ -918,6 +1009,25 @@ public class MintgramSettingsActivity extends BaseFragment {
                 TextCell cell = (TextCell) holder.itemView;
                 if (position == customAppTitleRow) {
                     cell.setTextAndValueAndIcon("Заголовок списка чатов", MintgramConfig.getAppTitle(), R.drawable.msg_edit, true);
+                } else if (position == mintThemeLightRow) {
+                    cell.setTextAndIcon("Применить Светлую Мятную тему", R.drawable.msg_theme, true);
+                } else if (position == mintThemeDarkRow) {
+                    cell.setTextAndIcon("Применить Тёмную Мятную тему", R.drawable.msg_theme, true);
+                } else if (position == deletedAlphaRow) {
+                    cell.setTextAndValueAndIcon("Прозрачность удалённых сообщений", MintgramConfig.deletedMessageAlpha + "%", R.drawable.msg_delete, true);
+                } else if (position == deletedEmojiRow) {
+                    cell.setTextAndValueAndIcon("Эмодзи удалённых сообщений", MintgramConfig.deletedMessageEmoji, R.drawable.msg_emoji_recent, true);
+                } else if (position == editedEmojiRow) {
+                    String ev = android.text.TextUtils.isEmpty(MintgramConfig.editedMessageEmoji) ? "По умолчанию" : MintgramConfig.editedMessageEmoji;
+                    cell.setTextAndValueAndIcon("Эмодзи изменённых сообщений", ev, R.drawable.msg_edit, true);
+                } else if (position == syncGroupRow) {
+                    String sg = android.text.TextUtils.isEmpty(MintgramConfig.syncGroupUsername) ? "Не задана" : MintgramConfig.syncGroupUsername;
+                    cell.setTextAndValueAndIcon("Группа синхронизации", sg, R.drawable.msg_groups, true);
+                } else if (position == syncNowRow) {
+                    cell.setTextAndIcon("Синхронизировать данные сейчас", R.drawable.msg_download, true);
+                } else if (position == shizukuPermRow) {
+                    String st = org.telegram.messenger.MintgramShizuku.hasPermission() ? "Подключён" : (org.telegram.messenger.MintgramShizuku.isAvailable() ? "Выдать права" : "Не запущен");
+                    cell.setTextAndValueAndIcon("Shizuku (ADB / Shell)", st, R.drawable.msg_settings_old, false);
                 } else if (position == squareAvatarsRow) {
                     cell.setTextAndValueAndIcon("Скругление аватаров", MintgramConfig.avatarRadiusPercent + "%", R.drawable.msg_theme, true);
                 } else if (position == bubbleRadiusRow) {

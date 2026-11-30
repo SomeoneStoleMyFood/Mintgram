@@ -40670,6 +40670,28 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void didPressTime(ChatMessageCell cell) {
+            if (cell != null && cell.getMessageObject() != null) {
+                MessageObject msg = cell.getMessageObject();
+                if (org.telegram.messenger.MintgramConfig.hasEditHistory(msg.getDialogId(), msg.getId()) && getParentActivity() != null) {
+                    java.util.List<String> hist = org.telegram.messenger.MintgramConfig.getEditHistory(msg.getDialogId(), msg.getId());
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < hist.size(); i++) {
+                        if (i > 0) sb.append("\n\n");
+                        sb.append(hist.get(i));
+                    }
+                    String full = sb.toString();
+                    new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                            .setTitle("История изменений")
+                            .setMessage(full)
+                            .setNeutralButton("Копировать", (d, w) -> {
+                                AndroidUtilities.addToClipboard(full);
+                                BulletinFactory.of(this).createCopyBulletin("История скопирована").show();
+                            })
+                            .setPositiveButton("OK", null)
+                            .show();
+                    return;
+                }
+            }
             createUndoView();
             if (undoView == null) {
                 return;

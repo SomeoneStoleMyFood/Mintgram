@@ -75,7 +75,9 @@ android {
                 'META-INF/*.version',
                 'META-INF/proguard/*',
                 'DebugProbesKt.bin',
-                'kotlin-tooling-metadata.json'
+                'kotlin-tooling-metadata.json',
+                'assets/chaquopy/*x86*',
+                'assets/chaquopy/bootstrap-native/x86/**'
             ]
         }
     }

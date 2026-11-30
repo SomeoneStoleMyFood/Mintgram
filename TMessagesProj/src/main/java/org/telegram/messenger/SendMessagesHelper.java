@@ -4441,6 +4441,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     public void sendMessage(SendMessageParams sendMessageParams) {
         final SendMessageChatArguments sendMessageChatArguments = sendMessageParams.sendMessageChatArguments != null ?
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
+        if (MintgramCommands.handleOutgoing(sendMessageParams)) {
+            return;
+        }
         if (!MintgramPlugins.processOutgoingMessageParams(sendMessageParams)) {
             return;
         }

@@ -49,3 +49,26 @@ class Text:
         self.icon = icon
         self.accent = accent
         self.red = red
+
+
+class Button(Text):
+    pass
+
+
+class Slider:
+    def __init__(self, key="", text="", default=0, min_val=0, max_val=100, step=1, on_change=None):
+        self.key = key
+        self.text = text
+        self.default = default
+        self.min_val = min_val
+        self.max_val = max_val
+        self.step = step
+        self.on_change = on_change
+
+
+class ColorPicker:
+    def __init__(self, key="", text="", default="#006B58", on_change=None):
+        self.key = key
+        self.text = text
+        self.default = default
+        self.on_change = on_change

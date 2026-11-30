@@ -154,6 +154,24 @@ class BasePlugin:
         self._hooks.extend(unhooks)
         return unhooks
 
+    def hook_constructor(self, cls, *args):
+        from hook_utils import find_and_hook_constructor
+        unhook = find_and_hook_constructor(cls, *args)
+        if unhook is not None:
+            self._hooks.append(unhook)
+        return unhook
+
+    def replace_method(self, cls, method_name, *args):
+        from hook_utils import replace_method
+        unhook = replace_method(cls, method_name, *args)
+        if unhook is not None:
+            self._hooks.append(unhook)
+        return unhook
+
+    def call_java(self, obj, method_name, *args):
+        from hook_utils import call_method
+        return call_method(obj, method_name, *args)
+
     def unhook_all(self):
         for h in self._hooks:
             try:
