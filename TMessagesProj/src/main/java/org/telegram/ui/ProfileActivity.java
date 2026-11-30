@@ -13927,7 +13927,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         String sub = LocaleController.getString(R.string.TapToChangePhone);
                         if (org.telegram.messenger.MintgramConfig.showIdInProfile && user != null) {
-                            sub = "ID: " + user.id + "  •  " + sub;
+                            String dcStr = (org.telegram.messenger.MintgramConfig.showDcInProfile && user.photo != null && user.photo.dc_id > 0) ? (" • DC" + user.photo.dc_id) : "";
+                            sub = "ID: " + user.id + dcStr + "  •  " + sub;
                         }
                         detailCell.setTextAndValue(value, sub, true);
                         detailCell.setContentDescriptionValueFirst(false);

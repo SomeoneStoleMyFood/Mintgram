@@ -45,47 +45,54 @@ import java.util.concurrent.atomic.AtomicLong;
 
 public class MintgramUpdater {
 
-    public static final String CURRENT_TAG = "v14.5.0";
+    public static final String CURRENT_TAG = "v14.6.0";
     private static final String RELEASES_API = "https://api.github.com/repos/SomeoneStoleMyFood/Mintgram/releases/latest";
     private static final String PREFS = "mintgram_updater";
-    private static final long CHECK_INTERVAL_MS = 10 * 60 * 1000L;
+    private static final int UPDATE_NOTIF_ID = 94810;
     private static boolean checkedThisSession = false;
     private static boolean periodicScheduled = false;
     private static volatile boolean isDownloading = false;
     private static volatile boolean dialogShowing = false;
     private static String dismissedTagThisSession = "";
 
+    private static long getCheckIntervalMs() {
+        MintgramConfig.ensureLoaded();
+        if (!MintgramConfig.autoCheckUpdates10m || MintgramConfig.updateCheckIntervalMinutes <= 0) {
+            return 0L;
+        }
+        return MintgramConfig.updateCheckIntervalMinutes * 60_000L;
+    }
+
     public static void checkOnStartup(Activity activity) {
         if (activity == null) {
             return;
         }
-        if (!periodicScheduled) {
+        long interval = getCheckIntervalMs();
+        if (!periodicScheduled && interval > 0) {
             periodicScheduled = true;
             java.lang.ref.WeakReference<Activity> ref = new java.lang.ref.WeakReference<>(activity);
             Runnable periodic = new Runnable() {
                 @Override
                 public void run() {
                     Activity a = ref.get();
-                    if (a != null && !a.isFinishing()) {
-                        MintgramConfig.ensureLoaded();
-                        if (MintgramConfig.autoCheckUpdates10m) {
-                            checkForUpdates(a, null, true);
-                        }
-                        AndroidUtilities.runOnUIThread(this, CHECK_INTERVAL_MS);
+                    long curInterval = getCheckIntervalMs();
+                    if (a != null && !a.isFinishing() && curInterval > 0) {
+                        checkForUpdates(a, null, true);
+                        AndroidUtilities.runOnUIThread(this, curInterval);
                     } else {
                         periodicScheduled = false;
                     }
                 }
             };
-            AndroidUtilities.runOnUIThread(periodic, CHECK_INTERVAL_MS);
+            AndroidUtilities.runOnUIThread(periodic, interval);
         }
-        if (checkedThisSession) {
+        if (checkedThisSession || interval <= 0) {
             return;
         }
         checkedThisSession = true;
         SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long last = prefs.getLong("last_check", 0);
-        if (System.currentTimeMillis() - last < CHECK_INTERVAL_MS) {
+        if (System.currentTimeMillis() - last < interval) {
             return;
         }
         checkForUpdates(activity, null, true);
@@ -358,6 +365,50 @@ public class MintgramUpdater {
         return url;
     }
 
+    private static void updateProgressNotification(Context ctx, String tagName, int pct, boolean finished) {
+        if (ctx == null) return;
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            if (finished) {
+                nm.cancel(UPDATE_NOTIF_ID);
+                return;
+            }
+            android.app.Notification.Builder nb = Build.VERSION.SDK_INT >= 26
+                    ? new android.app.Notification.Builder(ctx, NotificationsController.OTHER_NOTIFICATIONS_CHANNEL)
+                    : new android.app.Notification.Builder(ctx);
+            nb.setSmallIcon(R.drawable.msg_download)
+                    .setContentTitle("Загрузка Mintgram " + tagName)
+                    .setContentText(pct + "%")
+                    .setOnlyAlertOnce(true)
+                    .setOngoing(true)
+                    .setProgress(100, Math.max(0, Math.min(100, pct)), false);
+            nm.notify(UPDATE_NOTIF_ID, nb.build());
+        } catch (Throwable ignore) {
+        }
+    }
+
+    private static void installApk(Activity activity, Theme.ResourcesProvider resourcesProvider, String tagName, File outFile) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.getPackageManager().canRequestPackageInstalls()) {
+            Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName()));
+            activity.startActivity(permIntent);
+            Toast.makeText(activity, "Разрешите установку из этого источника и повторите", Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            Uri apkUri = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+                    ? FileProvider.getUriForFile(activity, ApplicationLoader.getApplicationId() + ".provider", outFile)
+                    : Uri.fromFile(outFile);
+            intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(intent);
+        } catch (Throwable ex) {
+            FileLog.e(ex);
+            AndroidUtilities.openForView(outFile, "Mintgram-" + tagName + ".apk", "application/vnd.android.package-archive", activity, resourcesProvider, false);
+        }
+    }
+
     private static void downloadAndInstall(Activity activity, Theme.ResourcesProvider resourcesProvider, String tagName, String apkUrl, long expectedSize, boolean startInBackground) {
         if (isDownloading) {
             Toast.makeText(activity, "Обновление уже загружается...", Toast.LENGTH_SHORT).show();
@@ -380,9 +431,10 @@ public class MintgramUpdater {
         AlertDialog progressDialog = new AlertDialog.Builder(activity, resourcesProvider)
                 .setTitle("Загрузка " + tagName)
                 .setView(box)
-                .setNegativeButton("В фоне", (d, w) -> Toast.makeText(activity, "Загрузка " + tagName + " продолжается в фоне", Toast.LENGTH_SHORT).show())
+                .setNegativeButton("Свернуть в фон", (d, w) -> Toast.makeText(activity, "Загрузка " + tagName + " продолжается в фоне", Toast.LENGTH_SHORT).show())
                 .create();
         progressDialog.setCanCancel(true);
+        updateProgressNotification(activity, tagName, 0, false);
         if (startInBackground) {
             Toast.makeText(activity, "Загрузка " + tagName + " в фоне...", Toast.LENGTH_SHORT).show();
         } else {
@@ -473,6 +525,7 @@ public class MintgramUpdater {
                                         AndroidUtilities.runOnUIThread(() -> {
                                             progressView.setProgress(cur / (float) finalTotal);
                                             statusView.setText(pct + "% • " + speedStr + " • ~" + etaStr + "\nОсталось " + AndroidUtilities.formatFileSize(remaining) + " (" + AndroidUtilities.formatFileSize(cur) + " / " + AndroidUtilities.formatFileSize(finalTotal) + ")");
+                                            updateProgressNotification(activity, tagName, pct, false);
                                         });
                                     }
                                 }
@@ -527,6 +580,7 @@ public class MintgramUpdater {
                                 AndroidUtilities.runOnUIThread(() -> {
                                     progressView.setProgress(finalDownloaded / (float) finalTotal);
                                     statusView.setText(pct + "% • " + speedStr + " • ~" + etaStr + "\nОсталось " + AndroidUtilities.formatFileSize(remaining) + " (" + AndroidUtilities.formatFileSize(finalDownloaded) + " / " + AndroidUtilities.formatFileSize(finalTotal) + ")");
+                                    updateProgressNotification(activity, tagName, pct, false);
                                 });
                             }
                         }
@@ -537,32 +591,24 @@ public class MintgramUpdater {
 
                 AndroidUtilities.runOnUIThread(() -> {
                     isDownloading = false;
+                    updateProgressNotification(activity, tagName, 100, true);
                     if (progressDialog.isShowing()) {
                         progressDialog.dismiss();
                     }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.getPackageManager().canRequestPackageInstalls()) {
-                        Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName()));
-                        activity.startActivity(permIntent);
-                        Toast.makeText(activity, "Разрешите установку из этого источника и повторите", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    try {
-                        Intent intent = new Intent(Intent.ACTION_VIEW);
-                        Uri apkUri = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
-                                ? FileProvider.getUriForFile(activity, ApplicationLoader.getApplicationId() + ".provider", outFile)
-                                : Uri.fromFile(outFile);
-                        intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
-                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                        activity.startActivity(intent);
-                    } catch (Throwable ex) {
-                        FileLog.e(ex);
-                        AndroidUtilities.openForView(outFile, "Mintgram-" + tagName + ".apk", "application/vnd.android.package-archive", activity, resourcesProvider, false);
+                    if (!activity.isFinishing()) {
+                        new AlertDialog.Builder(activity, resourcesProvider)
+                                .setTitle("Обновление скачано")
+                                .setMessage("Обновление Mintgram " + tagName + " скачано. Обновить сейчас?")
+                                .setPositiveButton("Обновить сейчас", (d, w) -> installApk(activity, resourcesProvider, tagName, outFile))
+                                .setNegativeButton("Позже", null)
+                                .show();
                     }
                 });
             } catch (Throwable e) {
                 FileLog.e(e);
                 AndroidUtilities.runOnUIThread(() -> {
                     isDownloading = false;
+                    updateProgressNotification(activity, tagName, 0, true);
                     if (progressDialog.isShowing()) {
                         progressDialog.dismiss();
                     }

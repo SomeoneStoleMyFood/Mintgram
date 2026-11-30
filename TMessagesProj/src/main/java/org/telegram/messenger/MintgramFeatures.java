@@ -9,15 +9,13 @@ public class MintgramFeatures {
         if (activity == null) {
             return;
         }
-        String text = "🌿 Попробуй Mintgram — кастомный клиент Telegram с 100+ фишками!\n\n"
-                + "• Режим призрака и сохранение удалённых/изменённых сообщений\n"
-                + "• Плагины exteraGram (.plugin) с правами безопасности и встроенным requests\n"
-                + "• Пакеты иконок (.icons) с предпросмотром\n"
-                + "• 14 реалистичных погодных эффектов с динамическим светом\n"
-                + "• Rich Presence в профиле + музыка + кастомная иконка\n"
-                + "• E2EE AES-256-GCM шифрование и стелс-текст\n\n"
-                + "💬 Форум и плагины: https://t.me/mintgramforum\n"
-                + "📦 Скачать APK: https://github.com/SomeoneStoleMyFood/Mintgram/releases";
+        String text = "🌿 Приглашаю тебя в Mintgram — быстрый и красивый клиент Telegram!\n\n"
+                + "• Приватный режим и анти-удаление сообщений\n"
+                + "• Поддержка плагинов (.plugin) и паков иконок (.icons)\n"
+                + "• Погодные эффекты, фото-баннеры профиля и Rich Presence\n"
+                + "• Встроенное шифрование сообщений и удобные OTA-обновления\n\n"
+                + "💬 Наш форум: https://t.me/mintgramforum\n"
+                + "📦 Скачать: https://github.com/SomeoneStoleMyFood/Mintgram/releases/latest";
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType("text/plain");
         intent.putExtra(Intent.EXTRA_TEXT, text);

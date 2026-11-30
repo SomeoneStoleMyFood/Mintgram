@@ -1332,7 +1332,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         CharSequence printingString = null;
         CharSequence buttonString = null;
         if (!isForumCell() && (isDialogCell || isTopic)) {
-            printingString = MessagesController.getInstance(currentAccount).getPrintingString(currentDialogId, getTopicId(), true);
+            printingString = org.telegram.messenger.MintgramConfig.hideTypingInDialogs ? null : MessagesController.getInstance(currentAccount).getPrintingString(currentDialogId, getTopicId(), true);
         }
         currentMessagePaint = Theme.dialogs_messagePaint[paintIndex];
         boolean checkMessage = true;
