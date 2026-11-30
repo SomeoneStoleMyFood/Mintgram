@@ -37,11 +37,22 @@ public class MintgramCommands {
             handleShell(params, cmd);
             return true;
         }
+        if (lower.equals(".linux") || lower.equals(".kernel") || lower.equals(".neofetch")) {
+            params.message = MintgramLinux.getKernelFetch();
+            return false;
+        }
+        if (lower.startsWith(".lx ")) {
+            String cmd = raw.substring(4).trim();
+            handleLinux(params, cmd);
+            return true;
+        }
         if (lower.equals(".mint") || lower.equals(".commands")) {
             params.message =
                     "🌿 Команды Mintgram:\n" +
                     "• .ping — замер пинга Telegram DC\n" +
                     "• .info — инфо о телефоне и клиенте\n" +
+                    "• .linux / .neofetch — инфо о ядре Linux\n" +
+                    "• .lx <cmd> — Linux-команда (BusyBox)\n" +
                     "• .sh <cmd> / .adb <cmd> — команда через Shizuku\n" +
                     "• .mint — список команд";
             return false;
@@ -104,6 +115,10 @@ public class MintgramCommands {
 
     private static void handleShell(SendMessagesHelper.SendMessageParams orig, String cmd) {
         final int account = UserConfig.selectedAccount;
+        if (!MintgramModules.isEnabled(MintgramModules.ID_SHIZUKU)) {
+            sendReplacement(account, orig, "Модуль «Shizuku & ADB Команды» не установлен/отключён.\nОткройте Настройки Mintgram → Модули Mintgram.");
+            return;
+        }
         if (TextUtils.isEmpty(cmd)) {
             sendReplacement(account, orig, "Использование: .adb <команда> или .sh <команда>");
             return;
@@ -117,6 +132,18 @@ public class MintgramCommands {
                 output = output.substring(0, 3500) + "\n... (обрезано)";
             }
             final String msg = "$ " + cmd + "\n\n" + output;
+            AndroidUtilities.runOnUIThread(() -> sendReplacement(account, orig, msg));
+        });
+    }
+
+    private static void handleLinux(SendMessagesHelper.SendMessageParams orig, String cmd) {
+        final int account = UserConfig.selectedAccount;
+        Utilities.globalQueue.postRunnable(() -> {
+            String output = MintgramLinux.exec(cmd);
+            if (output.length() > 3500) {
+                output = output.substring(0, 3500) + "\n... (обрезано)";
+            }
+            final String msg = "🐧 $ " + cmd + "\n\n" + output;
             AndroidUtilities.runOnUIThread(() -> sendReplacement(account, orig, msg));
         });
     }

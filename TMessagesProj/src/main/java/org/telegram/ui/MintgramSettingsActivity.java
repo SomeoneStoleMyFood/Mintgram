@@ -132,6 +132,7 @@ public class MintgramSettingsActivity extends BaseFragment {
     private int autoSyncRow;
     private int syncNowRow;
     private int chatCommandsRow;
+    private int modulesRow;
     private int shizukuPermRow;
     private int m3eDividerRow;
 
@@ -246,6 +247,7 @@ public class MintgramSettingsActivity extends BaseFragment {
         autoSyncRow = rowCount++;
         syncNowRow = rowCount++;
         chatCommandsRow = rowCount++;
+        modulesRow = rowCount++;
         shizukuPermRow = rowCount++;
         m3eDividerRow = rowCount++;
 
@@ -376,6 +378,8 @@ public class MintgramSettingsActivity extends BaseFragment {
             } else if (position == chatCommandsRow) {
                 MintgramConfig.setBool("chatCommandsEnabled", !MintgramConfig.chatCommandsEnabled);
                 ((TextCheckCell) view).setChecked(MintgramConfig.chatCommandsEnabled);
+            } else if (position == modulesRow) {
+                org.telegram.messenger.MintgramModules.openModulesDialog(getParentActivity(), this);
             } else if (position == shizukuPermRow) {
                 if (org.telegram.messenger.MintgramShizuku.hasPermission()) {
                     BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Shizuku уже подключён!").show();
@@ -918,7 +922,7 @@ public class MintgramSettingsActivity extends BaseFragment {
                 return 3;
             } else if (position == autoCheckUpdatesRow) {
                 return 4;
-            } else if (position == customAppTitleRow || position == squareAvatarsRow || position == bubbleRadiusRow || position == profileBannerRow || position == shareMintgramRow || position == mintgramStatsRow || position == panicLockRow || position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == mintThemeLightRow || position == mintThemeDarkRow || position == deletedAlphaRow || position == deletedEmojiRow || position == editedEmojiRow || position == syncGroupRow || position == syncNowRow || position == shizukuPermRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
+            } else if (position == customAppTitleRow || position == squareAvatarsRow || position == bubbleRadiusRow || position == profileBannerRow || position == shareMintgramRow || position == mintgramStatsRow || position == panicLockRow || position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == mintThemeLightRow || position == mintThemeDarkRow || position == deletedAlphaRow || position == deletedEmojiRow || position == editedEmojiRow || position == syncGroupRow || position == syncNowRow || position == modulesRow || position == shizukuPermRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
                 return 2;
             }
             return 1;
@@ -1151,6 +1155,8 @@ public class MintgramSettingsActivity extends BaseFragment {
                     cell.setTextAndValueAndIcon("Группа синхронизации", "@mintgram_sync", R.drawable.msg_groups, true);
                 } else if (position == syncNowRow) {
                     cell.setTextAndIcon("Синхронизировать данные сейчас", R.drawable.msg_download, true);
+                } else if (position == modulesRow) {
+                    cell.setTextAndIcon("Модули Mintgram (Linux, Shizuku и др.)", R.drawable.msg_download, true);
                 } else if (position == shizukuPermRow) {
                     String st = org.telegram.messenger.MintgramShizuku.hasPermission() ? "Подключён" : (org.telegram.messenger.MintgramShizuku.isAvailable() ? "Выдать права" : "Не запущен");
                     cell.setTextAndValueAndIcon("Shizuku (ADB / Shell)", st, R.drawable.msg_settings_old, false);

@@ -33,12 +33,15 @@
 - **Interactive Edit History**: Customize the edited message emoji and **tap any edited message timestamp** to inspect every previous version.
 - **Full Stealth**: Block read receipts, hide typing/recording status, stay offline, and view stories anonymously.
 
-## ⚡ Telegram-Group Sync & Shizuku Commands
+## ⚡ Telegram-Group Sync, Modules & Linux/Shizuku Commands
 
-- **Telegram-Group Sync**: Point Mintgram to any Telegram group to automatically sync Rich Presence & profile banners across users with zero third-party servers.
-- **Built-in Chat & Shizuku Commands**:
+- **Telegram-Group Sync (`@mintgram_sync`)**: Automatically syncs Rich Presence & profile banners across Mintgram users with zero third-party servers.
+- **On-Demand Downloadable Modules**: Keep the base APK lightweight and download **Linux Kernel & BusyBox CLI**, **Shizuku & ADB Commands**, **Extra Python Utilities**, and **M3E Theme Packs** separately inside **Mintgram Settings → Modules**.
+- **Built-in Chat, Linux & Shizuku Commands**:
   - `.ping` — Live Telegram DC latency check
   - `.info` — Device model, Android SDK, RAM, battery, and Shizuku status
+  - `.linux` / `.neofetch` — Linux kernel (`/proc/version`), load avg, uptime, and architecture fetch
+  - `.lx <cmd>` — Run Linux commands via downloadable BusyBox CLI
   - `.adb <cmd>` / `.sh <cmd>` — Execute shell/ADB commands directly via **Shizuku**
 
 ## 🧩 Supercharged Python + Pine Plugin Engine
