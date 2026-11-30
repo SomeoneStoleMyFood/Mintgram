@@ -263,7 +263,7 @@ public class MintgramSettingsActivity extends BaseFragment {
     private void showTextInputDialog(String title, String initial, org.telegram.messenger.Utilities.Callback<String> onSave) {
         android.app.Activity act = getParentActivity();
         if (act == null) return;
-        EditTextBoldCursor et = new EditTextBoldCursor(act);
+        android.widget.EditText et = new android.widget.EditText(act);
         et.setText(initial == null ? "" : initial);
         et.setSingleLine(true);
         et.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
@@ -484,17 +484,6 @@ public class MintgramSettingsActivity extends BaseFragment {
                             org.telegram.messenger.MessagesController.getGlobalMainSettings().edit().putInt("bubbleRadius", radii[which]).apply();
                             listAdapter.notifyItemChanged(bubbleRadiusRow);
                             BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Скругление: " + radii[which] + " dp").show();
-                        })
-                        .show();
-            } else if (position == autoCheckUpdatesRow) {
-                final int[] mins = {1, 5, 10, 30, 60, 360, 0};
-                final CharSequence[] labels = {"1 мин", "5 мин", "10 мин", "30 мин", "1 час", "6 часов", "Выкл"};
-                new AlertDialog.Builder(context)
-                        .setTitle("Интервал проверки обновлений")
-                        .setItems(labels, (d, which) -> {
-                            MintgramConfig.setUpdateIntervalMinutes(mins[which]);
-                            listAdapter.notifyItemChanged(autoCheckUpdatesRow);
-                            org.telegram.messenger.MintgramUpdater.checkOnStartup(getParentActivity());
                         })
                         .show();
             } else if (position == shareMintgramRow) {
@@ -930,7 +919,9 @@ public class MintgramSettingsActivity extends BaseFragment {
                 return 0;
             } else if (position == ghostDividerRow || position == messagesDividerRow || position == customDividerRow || position == badgesDividerRow || position == richPresenceDividerRow || position == atmosphereDividerRow || position == m3eDividerRow) {
                 return 3;
-            } else if (position == customAppTitleRow || position == squareAvatarsRow || position == bubbleRadiusRow || position == profileBannerRow || position == shareMintgramRow || position == mintgramStatsRow || position == panicLockRow || position == refreshBadgesRow || position == autoCheckUpdatesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == mintThemeLightRow || position == mintThemeDarkRow || position == deletedAlphaRow || position == deletedEmojiRow || position == editedEmojiRow || position == syncGroupRow || position == syncNowRow || position == shizukuPermRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
+            } else if (position == autoCheckUpdatesRow) {
+                return 4;
+            } else if (position == customAppTitleRow || position == squareAvatarsRow || position == bubbleRadiusRow || position == profileBannerRow || position == shareMintgramRow || position == mintgramStatsRow || position == panicLockRow || position == refreshBadgesRow || position == checkUpdatesRow || position == richPresenceCustomRow || position == richPresenceDescRow || position == richPresenceIconRow || position == atmosphereEffectRow || position == atmosphereLightingRow || position == atmosphereLightingStrengthRow || position == atmosphereLightingHexRow || position == atmosphereIntensityRow || position == atmosphereWeatherInfoRow || position == mintThemeLightRow || position == mintThemeDarkRow || position == deletedAlphaRow || position == deletedEmojiRow || position == editedEmojiRow || position == syncGroupRow || position == syncNowRow || position == shizukuPermRow || position == iconPackSelectRow || position == iconPackImportRow || position == importPluginRow || position == pluginLogsRow) {
                 return 2;
             }
             return 1;
@@ -949,6 +940,55 @@ public class MintgramSettingsActivity extends BaseFragment {
             } else if (viewType == 2) {
                 view = new TextCell(context);
                 view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            } else if (viewType == 4) {
+                android.widget.LinearLayout box = new android.widget.LinearLayout(context);
+                box.setOrientation(android.widget.LinearLayout.VERTICAL);
+                box.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                box.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(12), AndroidUtilities.dp(20), AndroidUtilities.dp(8));
+
+                android.widget.LinearLayout header = new android.widget.LinearLayout(context);
+                header.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+                android.widget.TextView title = new android.widget.TextView(context);
+                title.setText("Интервал проверки обновлений");
+                title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
+                title.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                header.addView(title, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+
+                android.widget.TextView pill = new android.widget.TextView(context);
+                pill.setTag("pill");
+                pill.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
+                pill.setTypeface(AndroidUtilities.bold());
+                int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
+                pill.setTextColor(accent);
+                android.graphics.drawable.GradientDrawable pillBg = new android.graphics.drawable.GradientDrawable();
+                pillBg.setCornerRadius(AndroidUtilities.dp(12));
+                pillBg.setColor(Theme.multAlpha(accent, 0.14f));
+                pill.setBackground(pillBg);
+                pill.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(4), AndroidUtilities.dp(10), AndroidUtilities.dp(4));
+                header.addView(pill, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+                box.addView(header, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+                org.telegram.ui.Components.SeekBarView seek = new org.telegram.ui.Components.SeekBarView(context);
+                seek.setReportChanges(true);
+                int curMin = Math.max(0, Math.min(120, MintgramConfig.updateCheckIntervalMinutes));
+                seek.setProgress(curMin / 120f);
+                pill.setText(curMin <= 0 ? "Выкл" : (curMin >= 60 ? (curMin / 60) + " ч " + (curMin % 60 > 0 ? (curMin % 60) + " м" : "") : curMin + " мин").trim());
+                seek.setDelegate(new org.telegram.ui.Components.SeekBarView.SeekBarViewDelegate() {
+                    @Override
+                    public void onSeekBarDrag(boolean stop, float progress) {
+                        int mins = Math.round(progress * 120f);
+                        pill.setText(mins <= 0 ? "Выкл" : (mins >= 60 ? (mins / 60) + " ч " + (mins % 60 > 0 ? (mins % 60) + " м" : "") : mins + " мин").trim());
+                        if (stop) {
+                            MintgramConfig.setUpdateIntervalMinutes(mins);
+                        }
+                    }
+                    @Override
+                    public void onSeekBarPressed(boolean pressed) {}
+                });
+                box.addView(seek, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 38, 0, 4, 0, 0));
+                view = box;
             } else {
                 view = new ShadowSectionCell(context);
             }

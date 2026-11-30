@@ -237,10 +237,11 @@ public class MintgramBanners {
                     }
                 }
                 if (LOADING_KEYS.add(key)) {
+                    final String bannerUrl = url;
                     Utilities.globalQueue.postRunnable(() -> {
                         try {
                             if (!cacheDir.exists()) cacheDir.mkdirs();
-                            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                            HttpURLConnection c = (HttpURLConnection) new URL(bannerUrl).openConnection();
                             c.setConnectTimeout(15000);
                             c.setReadTimeout(20000);
                             c.setRequestProperty("User-Agent", "Mintgram");

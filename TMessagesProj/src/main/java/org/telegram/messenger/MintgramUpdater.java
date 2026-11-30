@@ -414,7 +414,30 @@ public class MintgramUpdater {
             Toast.makeText(activity, "Обновление уже загружается...", Toast.LENGTH_SHORT).show();
             return;
         }
+        File cacheDir = new File(ApplicationLoader.getFilesDirFixed(), "cache");
+        if (!cacheDir.exists()) {
+            cacheDir.mkdirs();
+        }
+        File outFile = new File(cacheDir, "mintgram_update.apk");
+        SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (outFile.exists() && tagName.equals(prefs.getString("downloaded_tag", "")) && outFile.length() > 1_000_000L && (expectedSize <= 0 || outFile.length() == expectedSize)) {
+            if (!activity.isFinishing()) {
+                new AlertDialog.Builder(activity, resourcesProvider)
+                        .setTitle("Обновление уже скачано")
+                        .setMessage("Обновление Mintgram " + tagName + " уже скачано (" + AndroidUtilities.formatFileSize(outFile.length()) + "). Установить сейчас?")
+                        .setPositiveButton("Установить", (d, w) -> installApk(activity, resourcesProvider, tagName, outFile))
+                        .setNeutralButton("Скачать заново", (d, w) -> {
+                            prefs.edit().remove("downloaded_tag").apply();
+                            downloadAndInstall(activity, resourcesProvider, tagName, apkUrl, expectedSize, startInBackground);
+                        })
+                        .setNegativeButton("Позже", null)
+                        .show();
+            }
+            return;
+        }
+
         isDownloading = true;
+        final boolean[] inBackground = new boolean[]{startInBackground};
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), AndroidUtilities.dp(16));
@@ -423,19 +446,27 @@ public class MintgramUpdater {
         statusView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
         statusView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         statusView.setText("Подготовка (16 потоков)...");
-        box.addView(statusView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+        box.addView(statusView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
+
+        android.widget.ProgressBar nativeBar = new android.widget.ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+        nativeBar.setMax(100);
+        nativeBar.setProgress(0);
+        box.addView(nativeBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
 
         WavyProgressBarView progressView = new WavyProgressBarView(activity, resourcesProvider);
-        box.addView(progressView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 28));
+        box.addView(progressView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 24));
 
         AlertDialog progressDialog = new AlertDialog.Builder(activity, resourcesProvider)
                 .setTitle("Загрузка " + tagName)
                 .setView(box)
-                .setNegativeButton("Свернуть в фон", (d, w) -> Toast.makeText(activity, "Загрузка " + tagName + " продолжается в фоне", Toast.LENGTH_SHORT).show())
+                .setNegativeButton("Свернуть в фон", (d, w) -> {
+                    inBackground[0] = true;
+                    Toast.makeText(activity, "Загрузка " + tagName + " продолжается в фоне", Toast.LENGTH_SHORT).show();
+                })
                 .create();
         progressDialog.setCanCancel(true);
-        updateProgressNotification(activity, tagName, 0, false);
         if (startInBackground) {
+            updateProgressNotification(activity, tagName, 0, false);
             Toast.makeText(activity, "Загрузка " + tagName + " в фоне...", Toast.LENGTH_SHORT).show();
         } else {
             progressDialog.show();
@@ -446,11 +477,6 @@ public class MintgramUpdater {
 
         Utilities.globalQueue.postRunnable(() -> {
             try {
-                File cacheDir = new File(ApplicationLoader.getFilesDirFixed(), "cache");
-                if (!cacheDir.exists()) {
-                    cacheDir.mkdirs();
-                }
-                File outFile = new File(cacheDir, "mintgram_update.apk");
                 if (outFile.exists()) {
                     outFile.delete();
                 }
@@ -523,9 +549,12 @@ public class MintgramUpdater {
                                         long etaSec = bytesPerSec > 0 ? remaining / bytesPerSec : 0;
                                         String etaStr = etaSec >= 60 ? (etaSec / 60) + " мин " + (etaSec % 60) + " сек" : etaSec + " сек";
                                         AndroidUtilities.runOnUIThread(() -> {
+                                            nativeBar.setProgress(pct);
                                             progressView.setProgress(cur / (float) finalTotal);
                                             statusView.setText(pct + "% • " + speedStr + " • ~" + etaStr + "\nОсталось " + AndroidUtilities.formatFileSize(remaining) + " (" + AndroidUtilities.formatFileSize(cur) + " / " + AndroidUtilities.formatFileSize(finalTotal) + ")");
-                                            updateProgressNotification(activity, tagName, pct, false);
+                                            if (inBackground[0]) {
+                                                updateProgressNotification(activity, tagName, pct, false);
+                                            }
                                         });
                                     }
                                 }
@@ -578,9 +607,12 @@ public class MintgramUpdater {
                                 long finalDownloaded = downloaded;
                                 long finalTotal = total;
                                 AndroidUtilities.runOnUIThread(() -> {
+                                    nativeBar.setProgress(pct);
                                     progressView.setProgress(finalDownloaded / (float) finalTotal);
                                     statusView.setText(pct + "% • " + speedStr + " • ~" + etaStr + "\nОсталось " + AndroidUtilities.formatFileSize(remaining) + " (" + AndroidUtilities.formatFileSize(finalDownloaded) + " / " + AndroidUtilities.formatFileSize(finalTotal) + ")");
-                                    updateProgressNotification(activity, tagName, pct, false);
+                                    if (inBackground[0]) {
+                                        updateProgressNotification(activity, tagName, pct, false);
+                                    }
                                 });
                             }
                         }
@@ -589,6 +621,7 @@ public class MintgramUpdater {
                     }
                 }
 
+                prefs.edit().putString("downloaded_tag", tagName).putLong("downloaded_size", outFile.length()).apply();
                 AndroidUtilities.runOnUIThread(() -> {
                     isDownloading = false;
                     updateProgressNotification(activity, tagName, 100, true);
