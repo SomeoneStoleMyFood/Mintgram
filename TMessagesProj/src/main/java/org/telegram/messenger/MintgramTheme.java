@@ -87,10 +87,7 @@ public class MintgramTheme {
             try (FileOutputStream fos = new FileOutputStream(file)) {
                 fos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
             }
-            Theme.ThemeInfo base = Theme.getTheme(dark ? "Dark Blue" : "Blue");
-            if (base != null) {
-                Theme.applyThemeFile(file, fileName, base, true);
-            }
+            Theme.applyThemeFile(file, fileName, null, true);
             MintgramConfig.setBool("mintThemeEnabled", true);
             return true;
         } catch (Throwable t) {

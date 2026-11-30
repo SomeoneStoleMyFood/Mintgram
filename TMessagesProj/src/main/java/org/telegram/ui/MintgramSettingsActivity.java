@@ -260,6 +260,23 @@ public class MintgramSettingsActivity extends BaseFragment {
         pluginsEndRow = rowCount;
     }
 
+    private void showTextInputDialog(String title, String initial, org.telegram.messenger.Utilities.Callback<String> onSave) {
+        android.app.Activity act = getParentActivity();
+        if (act == null) return;
+        EditTextBoldCursor et = new EditTextBoldCursor(act);
+        et.setText(initial == null ? "" : initial);
+        et.setSingleLine(true);
+        et.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
+        new AlertDialog.Builder(act)
+                .setTitle(title)
+                .setView(et)
+                .setPositiveButton("Сохранить", (d, w) -> {
+                    if (onSave != null) onSave.run(et.getText().toString());
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
     @Override
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);

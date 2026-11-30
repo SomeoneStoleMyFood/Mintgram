@@ -34551,7 +34551,7 @@ public class ChatActivity extends BaseFragment implements
                             .setMessage(full)
                             .setNeutralButton("Копировать", (d, w) -> {
                                 AndroidUtilities.addToClipboard(full);
-                                BulletinFactory.of(this).createCopyBulletin("История скопирована").show();
+                                BulletinFactory.of(ChatActivity.this).createCopyBulletin("История скопирована").show();
                             })
                             .setPositiveButton("OK", null)
                             .show();
@@ -40685,7 +40685,7 @@ public class ChatActivity extends BaseFragment implements
                             .setMessage(full)
                             .setNeutralButton("Копировать", (d, w) -> {
                                 AndroidUtilities.addToClipboard(full);
-                                BulletinFactory.of(this).createCopyBulletin("История скопирована").show();
+                                BulletinFactory.of(ChatActivity.this).createCopyBulletin("История скопирована").show();
                             })
                             .setPositiveButton("OK", null)
                             .show();

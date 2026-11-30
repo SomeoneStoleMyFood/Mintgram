@@ -52,8 +52,7 @@ public class MintgramCommands {
     private static void handlePing(SendMessagesHelper.SendMessageParams orig) {
         final int account = UserConfig.selectedAccount;
         final long start = SystemClock.elapsedRealtime();
-        TLRPC.TL_ping req = new TLRPC.TL_ping();
-        req.ping_id = start;
+        TLRPC.TL_help_getConfig req = new TLRPC.TL_help_getConfig();
         ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             long rtt = SystemClock.elapsedRealtime() - start;
             String text = String.format(

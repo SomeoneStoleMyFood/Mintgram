@@ -17361,7 +17361,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         final int restore = canvas.getSaveCount();
         final boolean isMintDeleted = currentMessageObject != null && (org.telegram.messenger.MintgramConfig.isMessageDeleted(0, currentMessageObject.getId()) || org.telegram.messenger.MintgramConfig.isMessageDeleted(currentMessageObject.getDialogId(), currentMessageObject.getId()));
-        if (isMintDeleted && org.telegram.messenger.MintgramConfig.deletedMessageAlpha < 100) {
+        if (isMintDeleted && (org.telegram.messenger.MintgramConfig.deletedMessageAlpha < 100 || org.telegram.messenger.MintgramConfig.deletedMessageDim)) {
             int delAlpha = Math.max(38, Math.min(255, Math.round(255f * (org.telegram.messenger.MintgramConfig.deletedMessageAlpha / 100f))));
             canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), delAlpha);
         }
@@ -17579,12 +17579,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         if (isMintDeleted && org.telegram.messenger.MintgramConfig.deletedMessageDim) {
             Paint dimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            dimPaint.setColor(0x36000000);
-            if (!backgroundBounds.isEmpty()) {
-                canvas.drawRoundRect(backgroundBounds.left, backgroundBounds.top, backgroundBounds.right, backgroundBounds.bottom, dp(12), dp(12), dimPaint);
-            } else {
-                canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), dimPaint);
-            }
+            dimPaint.setColor(0x45000000);
+            dimPaint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_ATOP));
+            canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), dimPaint);
         }
 
         canvas.restoreToCount(restore);
