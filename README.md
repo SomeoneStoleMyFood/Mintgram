@@ -2,7 +2,7 @@
 
 <img src="mintgram_icon.png" alt="Mintgram" width="110" height="110" />
 
-# 🌿 Mintgram ![Mint](https://img.shields.io/badge/Mint-Fresh%20Edition-00C896?style=flat-square)
+# 🌿 Mintgram
 
 **Material 3 Expressive & Mint-Powered Telegram Client for Android**
 
@@ -20,9 +20,10 @@
 
 ---
 
-## 🌿 Material 3 Expressive & Mint Aesthetic
+## 🌿 Material 3 Expressive, M3E Shapes & Mint Lighting
 
 - **Built-in Light & Dark Mint Themes**: One-tap M3E mint tonal palettes (`#006B58` / `#6CDAB7`) with squircle & pill surfaces.
+- **M3E Shapes & Mint Lighting**: Expressive Material 3 shapes (squircles, pills, rounded `28dp` containers) paired with soft ambient **Mint Lighting** (`Мятное сияние`) and atmospheric background overlays.
 - **Expressive Motion & Crisp Haptics**: Overshoot spring animations on cards and debounced, crackle-free haptic feedback.
 - **Total Visual Control**: Custom avatar corner radius (`0%`–`50%`), bubble radius, custom chat list title, and profile photo banners.
 
