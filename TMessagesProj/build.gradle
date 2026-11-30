@@ -289,13 +289,10 @@ android {
         }
     }
 
-    if (isLiteBuild) {
-        sourceSets {
-            main {
-                java {
-                    exclude 'org/telegram/messenger/MintgramPlugins.java'
-                    srcDir 'src/lite/java'
-                }
+    sourceSets {
+        main {
+            java {
+                srcDir(isLiteBuild ? 'src/lite/java' : 'src/full/java')
             }
         }
     }
