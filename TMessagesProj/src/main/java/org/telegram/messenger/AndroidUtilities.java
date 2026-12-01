@@ -3066,13 +3066,24 @@ public class AndroidUtilities {
         return ch == '-' || ch == '~';
     }
 
+    public static boolean isTv() {
+        if (ApplicationLoader.applicationContext == null) {
+            return false;
+        }
+        android.app.UiModeManager uiModeManager = (android.app.UiModeManager) ApplicationLoader.applicationContext.getSystemService(Context.UI_MODE_SERVICE);
+        if (uiModeManager != null && uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) {
+            return true;
+        }
+        return ApplicationLoader.applicationContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+    }
+
     public static boolean isTabletForce() {
         return ApplicationLoader.applicationContext != null && ApplicationLoader.applicationContext.getResources().getBoolean(R.bool.isTablet);
     }
 
     public static boolean isTabletInternal() {
         if (isTablet == null) {
-            isTablet = isTabletForce();
+            isTablet = isTabletForce() || isTv();
         }
         return isTablet;
     }

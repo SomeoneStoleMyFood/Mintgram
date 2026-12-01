@@ -470,6 +470,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         frameLayout.setClipToPadding(false);
         frameLayout.setClipChildren(false);
         setContentView(frameLayout);
+        if (AndroidUtilities.isTv()) {
+            setupTvMode();
+        }
         addContentView(new org.telegram.ui.Components.MintgramAtmosphereOverlay(this), new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         rootAnimatedInsetsListener = new WindowAnimatedInsetsProvider(frameLayout);
         PipCoordinator.getInstance().onActivityCreate(this, createActivityVisibilityController(false));
@@ -7452,9 +7455,57 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
     }
 
+    private View tvFocusedView;
+
+    private void setupTvMode() {
+        super.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        Window window = getWindow();
+        if (window != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                WindowManager.LayoutParams lp = window.getAttributes();
+                lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                window.setAttributes(lp);
+            }
+            View decor = window.getDecorView();
+            decor.setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            );
+            final android.graphics.drawable.GradientDrawable focusRing = new android.graphics.drawable.GradientDrawable();
+            focusRing.setColor(0x1E26C485);
+            focusRing.setStroke(AndroidUtilities.dp(2.5f), 0xFF26C485);
+            focusRing.setCornerRadius(AndroidUtilities.dp(10));
+
+            decor.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
+                if (tvFocusedView != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    if (tvFocusedView.getForeground() == focusRing) {
+                        tvFocusedView.setForeground(null);
+                    }
+                }
+                tvFocusedView = newFocus;
+                if (newFocus != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && newFocus.getForeground() == null) {
+                        newFocus.setForeground(focusRing);
+                    }
+                    if (newFocus instanceof android.widget.EditText) {
+                        newFocus.post(() -> AndroidUtilities.showKeyboard(newFocus));
+                    }
+                }
+            });
+        }
+    }
+
     @Override
     public void setRequestedOrientation(int requestedOrientation) {
         AndroidUtilities.clearPendingOrientationUnlock();
+        if (AndroidUtilities.isTv()) {
+            super.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+            return;
+        }
         super.setRequestedOrientation(requestedOrientation);
     }
 
@@ -8750,6 +8801,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         int keyCode = event.getKeyCode();
+        if (AndroidUtilities.isTv() && event.getAction() == KeyEvent.ACTION_UP && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
+            View focused = getCurrentFocus();
+            if (focused instanceof android.widget.EditText) {
+                AndroidUtilities.showKeyboard(focused);
+            }
+        }
         if (event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP || event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_DOWN) {
             BaseFragment baseFragment = getLastFragment();
             if (baseFragment != null && baseFragment.getLastStoryViewer() != null) {
