@@ -2860,9 +2860,6 @@ public class AndroidUtilities {
         try {
             float oldDensity = density;
             density = context.getResources().getDisplayMetrics().density;
-            if (isTv()) {
-                density *= 0.72f;
-            }
             float newDensity = density;
             if (firstConfigurationWas && Math.abs(oldDensity - newDensity) > 0.001) {
                 Theme.reloadAllResources(context);

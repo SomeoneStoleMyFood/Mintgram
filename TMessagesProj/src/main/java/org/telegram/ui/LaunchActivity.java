@@ -972,10 +972,17 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     }
                     backgroundTablet.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
                     shadowTablet.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
-                    layersActionBarLayout.getView().measure(
-                        MeasureSpec.makeMeasureSpec(Math.min(dp(500), width - dp(16)), MeasureSpec.EXACTLY),
-                        MeasureSpec.makeMeasureSpec(height - insets.top - insets.bottom - dp(16), MeasureSpec.EXACTLY)
-                    );
+                    if (AndroidUtilities.isTv()) {
+                        layersActionBarLayout.getView().measure(
+                            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
+                        );
+                    } else {
+                        layersActionBarLayout.getView().measure(
+                            MeasureSpec.makeMeasureSpec(Math.min(dp(500), width - dp(16)), MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(height - insets.top - insets.bottom - dp(16), MeasureSpec.EXACTLY)
+                        );
+                    }
 
                     inLayout = false;
                 }
@@ -991,9 +998,13 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     } else {
                         actionBarLayout.getView().layout(0, 0, actionBarLayout.getView().getMeasuredWidth(), actionBarLayout.getView().getMeasuredHeight());
                     }
-                    final int x = (width - layersActionBarLayout.getView().getMeasuredWidth()) / 2;
-                    final int y = insets.top + dp(8);
-                    layersActionBarLayout.getView().layout(x, y, x + layersActionBarLayout.getView().getMeasuredWidth(), y + layersActionBarLayout.getView().getMeasuredHeight());
+                    if (AndroidUtilities.isTv()) {
+                        layersActionBarLayout.getView().layout(0, 0, width, height);
+                    } else {
+                        final int x = (width - layersActionBarLayout.getView().getMeasuredWidth()) / 2;
+                        final int y = insets.top + dp(8);
+                        layersActionBarLayout.getView().layout(x, y, x + layersActionBarLayout.getView().getMeasuredWidth(), y + layersActionBarLayout.getView().getMeasuredHeight());
+                    }
                     backgroundTablet.layout(0, 0, backgroundTablet.getMeasuredWidth(), backgroundTablet.getMeasuredHeight());
                     shadowTablet.layout(0, 0, shadowTablet.getMeasuredWidth(), shadowTablet.getMeasuredHeight());
                 }
@@ -7488,7 +7499,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 }
                 tvFocusedView = newFocus;
                 if (newFocus != null) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && newFocus.getForeground() == null) {
+                    boolean isControl = newFocus instanceof android.widget.EditText
+                        || newFocus instanceof android.widget.Button
+                        || newFocus instanceof android.widget.ImageView
+                        || (newFocus.isClickable() && !(newFocus instanceof ViewGroup))
+                        || (newFocus.getParent() instanceof androidx.recyclerview.widget.RecyclerView);
+                    if (isControl && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && newFocus.getForeground() == null) {
                         newFocus.setForeground(focusRing);
                     }
                     if (newFocus instanceof android.widget.EditText) {
